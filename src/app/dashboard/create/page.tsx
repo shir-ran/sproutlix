@@ -1,0 +1,168 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+
+export default function CreateGamePage() {
+  const router = useRouter()
+  const [title, setTitle] = useState('')
+  const [wordList, setWordList] = useState('')
+  const [translationLanguage, setTranslationLanguage] = useState('Hebrew')
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [instructions, setInstructions] = useState('')
+
+
+  async function handleGenerate() {
+    if (!title.trim() || !wordList.trim()) {
+      setError('Please fill in both the title and word list.')
+      return
+    }
+
+    setIsLoading(true)
+    setError('')
+
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, wordList, translationLanguage, instructions }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Something went wrong')
+      }
+
+      // Redirect to the play page
+      router.push(`/play/${data.gameId}`)
+
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to generate game. Please try again.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-8">
+
+      {/* Header */}
+      <div>
+        <h2 className="text-2xl font-bold text-gray-800">Create New Game</h2>
+        <p className="text-gray-500 mt-1">
+          Type your word list and AI will generate the game instantly
+        </p>
+      </div>
+
+      {/* Form */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
+
+        {/* Game Title */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Game Title
+          </label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Animals Vocabulary"
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+          />
+        </div>
+
+        {/* Translation Language */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Translation Language
+          </label>
+          <select
+            value={translationLanguage}
+            onChange={(e) => setTranslationLanguage(e.target.value)}
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+          >
+            <option value="Hebrew">Hebrew</option>
+            <option value="Arabic">Arabic</option>
+            <option value="Russian">Russian</option>
+            <option value="French">French</option>
+            <option value="Spanish">Spanish</option>
+          </select>
+        </div>
+
+        {/* Word List */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Word List
+          </label>
+          <p className="text-xs text-gray-400">
+            Enter one word per line, or separate with commas
+          </p>
+          <textarea
+            value={wordList}
+            onChange={(e) => setWordList(e.target.value)}
+            placeholder={`elephant\nlion\nzebra\ngiraffe\nmonkey`}
+            rows={6}
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none font-mono text-sm"
+          />
+        </div>
+
+        {/* Instructions (optional) */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Instructions <span className="text-gray-400 font-normal">(optional)</span>
+          </label>
+          <p className="text-xs text-gray-400">
+            A short message for your child explaining how to play — write in any language
+          </p>
+          <textarea
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            placeholder="e.g. ראה את המילה בעברית וסדר את האותיות הנכון!"
+            rows={2}
+            dir="auto"
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none text-sm"
+          />
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-sm">
+            {error}
+          </div>
+        )}
+
+        {/* Generate Button */}
+        <button
+          onClick={handleGenerate}
+          disabled={isLoading}
+          className="w-full bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white font-semibold py-4 rounded-xl transition-colors duration-200 text-lg"
+        >
+          {isLoading ? (
+            <span className="flex items-center justify-center gap-2">
+              <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+              </svg>
+              Generating with AI...
+            </span>
+          ) : (
+            '✨ Generate Game'
+          )}
+        </button>
+      </div>
+
+      {/* Info Box */}
+      <div className="bg-green-50 rounded-xl p-4 text-sm text-green-700 space-y-1">
+        <p className="font-medium">How it works</p>
+        <ul className="space-y-1 text-green-600 list-disc list-inside">
+          <li>AI scrambles the letters and adds translations</li>
+          <li>A shareable link is generated automatically</li>
+          <li>Your child plays without needing an account</li>
+        </ul>
+      </div>
+
+    </div>
+  )
+}
