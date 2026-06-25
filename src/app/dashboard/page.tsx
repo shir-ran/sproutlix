@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import CopyLinkButton from '@/components/CopyLinkButton'
+import DeleteGameButton from '@/components/DeleteGameButton'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -65,6 +66,7 @@ export default async function DashboardPage() {
                   Play
                 </Link>
                 <CopyLinkButton gameId={game.id} />
+                <DeleteGameButton gameId={game.id} />
               </div>
             </div>
           ))}

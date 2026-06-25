@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import SignOutButton from '@/components/SignOutButton'
+
 
 export default async function DashboardLayout({
   children,
@@ -21,14 +23,7 @@ export default async function DashboardLayout({
           <h1 className="text-2xl font-bold text-green-600">🌱 Sproutlix</h1>
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-500">{user.email}</span>
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="text-sm text-gray-500 hover:text-red-500 transition-colors"
-              >
-                Sign out
-              </button>
-            </form>
+            <SignOutButton />
           </div>
         </div>
       </nav>
