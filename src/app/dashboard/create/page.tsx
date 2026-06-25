@@ -11,6 +11,8 @@ export default function CreateGamePage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [instructions, setInstructions] = useState('')
+  const [wrongMessage, setWrongMessage] = useState('')
+  const [finishedMessage, setFinishedMessage] = useState('')
 
 
   async function handleGenerate() {
@@ -26,7 +28,8 @@ export default function CreateGamePage() {
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, wordList, translationLanguage, instructions }),
+        body: JSON.stringify({ title, wordList, translationLanguage, instructions, 
+          wrongMessage, finishedMessage }),
       })
 
       const data = await response.json()
@@ -123,6 +126,42 @@ export default function CreateGamePage() {
             rows={2}
             dir="auto"
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none text-sm"
+          />
+        </div>
+
+        {/* Wrong answer message (optional) */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Wrong answer message <span className="text-gray-400 font-normal">(optional)</span>
+          </label>
+          <p className="text-xs text-gray-400">
+            Shown when the player makes a mistake — write in any language
+          </p>
+          <input
+            type="text"
+            value={wrongMessage}
+            onChange={(e) => setWrongMessage(e.target.value)}
+            placeholder="e.g. !נסה שוב"
+            dir="auto"
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+          />
+        </div>
+
+        {/* Finished message (optional) */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Finished message <span className="text-gray-400 font-normal">(optional)</span>
+          </label>
+          <p className="text-xs text-gray-400">
+            Shown when the player completes all words — write in any language
+          </p>
+          <input
+            type="text"
+            value={finishedMessage}
+            onChange={(e) => setFinishedMessage(e.target.value)}
+            placeholder="e.g. !כל הכבוד, סיימת את המשחק"
+            dir="auto"
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
           />
         </div>
 

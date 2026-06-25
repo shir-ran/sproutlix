@@ -30,7 +30,12 @@ export default async function PlayPage({ params }: PlayPageProps) {
         </div>
 
         {/* Game Component */}
-        <WordScrambleGame payload={game.payload} instructions={game.instructions} />
+        <WordScrambleGame
+          payload={game.payload}
+          instructions={game.instructions}
+          wrongMessage={game.wrong_message}
+          finishedMessage={game.finished_message}
+        />
       </div>
     </main>
   )

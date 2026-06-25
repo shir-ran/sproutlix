@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     }
 
     // 2. Parse the request body
-    const { title, wordList, translationLanguage, instructions } = await request.json()
+    const { title, wordList, translationLanguage, instructions, wrongMessage, finishedMessage } = await request.json()
 
     if (!title || !wordList) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -33,6 +33,8 @@ export async function POST(request: Request) {
         game_type: 'word_scramble',
         payload,
         instructions: instructions || null,
+        wrong_message: wrongMessage || null,
+        finished_message: finishedMessage || null,
       })
       .select()
       .single()

@@ -19,9 +19,11 @@ interface GamePayload {
 interface Props {
   payload: GamePayload
   instructions?: string
+  wrongMessage?: string
+  finishedMessage?: string
 }
 
-export default function WordScrambleGame({ payload, instructions }: Props) {
+export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage }: Props) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selectedLetters, setSelectedLetters] = useState<{ letter: string; originalIndex: number }[]>([])
   const [availableLetters, setAvailableLetters] = useState<{ letter: string; originalIndex: number }[]>(
@@ -110,6 +112,11 @@ export default function WordScrambleGame({ payload, instructions }: Props) {
       >
         <div id="finished-card" className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-6 w-full max-w-xs mx-4">
           <div id="finished-emoji" style={{ fontSize: '5rem', lineHeight: '2' }}>🎉</div>
+          {finishedMessage && (
+            <p id="finished-message" className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.75rem' }}>
+              {finishedMessage}
+            </p>
+          )}
           <div id="finished-score" className="text-6xl font-black" style={{ color: '#16a34a' }}>
             {completedCount}/{payload.items.length}
           </div>
@@ -212,9 +219,14 @@ export default function WordScrambleGame({ payload, instructions }: Props) {
                   initial={{ opacity: 0, scale: 0.5 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0 }}
-                  className="text-center text-5xl mb-4"
+                  className="text-center mb-4"
                 >
-                  ❌
+                  <div className="text-5xl mb-2">❌</div>
+                  {wrongMessage && (
+                    <p id="wrong-message" className="font-semibold text-red-500" dir="auto" style={{ fontSize: '1.4rem' }}>
+                      {wrongMessage}
+                    </p>
+                  )}
                 </motion.div>
               )}
               {result === 'correct' && (
@@ -267,7 +279,8 @@ export default function WordScrambleGame({ payload, instructions }: Props) {
                     className="w-14 h-14 rounded-2xl text-2xl font-black shadow-md active:scale-95 transition-transform"
                     style={{
                       color: '#2a5c38',
-                      border: 'none'
+                      border: 'none',
+                      fontSize: '2rem'
                     }}
                   >
                     {letterObj.letter.toUpperCase()}
@@ -306,7 +319,7 @@ export default function WordScrambleGame({ payload, instructions }: Props) {
                   id="reset-button"
                   onClick={resetWord}
                   className="rounded-2xl text-[2.75rem] font-black shadow-lg active:scale-95 transition-transform flex items-center justify-center"
-                  style={{ background: '#0284c7', color: '#ffffff', border: 'none', width: '90px', height: '40px' }}
+                  style={{ background: '#0284c7', color: '#ffffff', border: 'none', width: '90px', fontSize: '2rem', height: '40px' }}
                 >
                   ↺
                 </button>
@@ -319,6 +332,7 @@ export default function WordScrambleGame({ payload, instructions }: Props) {
                     background: selectedLetters.length !== currentItem.scrambled_letters.length ? '#e2e8f0' : '#16a34a',
                     color: selectedLetters.length !== currentItem.scrambled_letters.length ? '#94a3b8' : '#ffffff',
                     border: 'none',
+                    fontSize: '2rem',
                     height: '40px'
                   }}
                 >
@@ -333,14 +347,15 @@ export default function WordScrambleGame({ payload, instructions }: Props) {
                 style={{
                   background: result === 'correct' ? '#16a34a' : '#0284c7',
                   color: '#ffffff',
-                   height: '40px',
+                  height: '40px',
+                  fontSize: '2rem',
                   border: 'none'
                 }}
               >
                 {result === 'wrong'
                   ? '↺'
                   : currentIndex + 1 >= payload.items.length
-                  ? '🎓'
+                  ? '🏆'
                   : '→'}
               </button>
             )}
