@@ -49,14 +49,24 @@ export default function DashboardTabs({
   const [selectedType, setSelectedType] = useState(game_type)
 
   function updateParams(updates: Record<string, string>) {
-    const params = new URLSearchParams({
-      tab, sort, q, language, game_type, ...updates
-    })
-    router.push(`${pathname}?${params.toString()}`)
+    const current = new URLSearchParams()
+    current.set('tab', tab)
+    current.set('sort', sort)
+    current.set('q', q)
+    current.set('language', language)
+    current.set('game_type', game_type)
+    Object.entries(updates).forEach(([key, value]) => current.set(key, value))
+    router.push(`${pathname}?${current.toString()}`)
   }
 
   function handleSearch() {
-    updateParams({ q: searchInput, language: selectedLanguage, game_type: selectedType, tab: 'public' })
+    const params = new URLSearchParams()
+    params.set('tab', 'public')
+    params.set('sort', sort)
+    params.set('q', searchInput)
+    params.set('language', selectedLanguage)
+    params.set('game_type', selectedType)
+    router.push(`${pathname}?${params.toString()}`)
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -70,7 +80,12 @@ export default function DashboardTabs({
       <div id="tab-switcher" className="flex gap-1 bg-gray-100 p-1 rounded-2xl w-fit">
         <button
           id="tab-my-games"
-          onClick={() => updateParams({ tab: 'my' })}
+          onClick={() => {
+            const params = new URLSearchParams()
+            params.set('tab', 'my')
+            params.set('sort', sort)
+            router.push(`${pathname}?${params.toString()}`)
+          }}
           className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === 'my'
               ? 'bg-white text-green-700 shadow-sm'
@@ -81,7 +96,12 @@ export default function DashboardTabs({
         </button>
         <button
           id="tab-public-games"
-          onClick={() => updateParams({ tab: 'public' })}
+          onClick={() => {
+            const params = new URLSearchParams()
+            params.set('tab', 'public')
+            params.set('sort', sort)
+            router.push(`${pathname}?${params.toString()}`)
+          }}
           className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === 'public'
               ? 'bg-white text-green-700 shadow-sm'
@@ -103,7 +123,12 @@ export default function DashboardTabs({
               <button
                 key={option.value}
                 id={`sort-${option.value}`}
-                onClick={() => updateParams({ sort: option.value })}
+                onClick={() => {
+                  const params = new URLSearchParams()
+                  params.set('tab', tab)
+                  params.set('sort', option.value)
+                  router.push(`${pathname}?${params.toString()}`)
+                }}
                 className={`text-sm px-3 py-1.5 rounded-lg font-medium transition-colors ${
                   sort === option.value
                     ? 'bg-green-600 text-white'
@@ -195,7 +220,13 @@ export default function DashboardTabs({
                     setSearchInput('')
                     setSelectedLanguage('')
                     setSelectedType('')
-                    updateParams({ q: '', language: '', game_type: '', tab: 'public' })
+                    const params = new URLSearchParams()
+                    params.set('tab', 'public')
+                    params.set('sort', sort)
+                    params.set('q', '')
+                    params.set('language', '')
+                    params.set('game_type', '')
+                    router.push(`${pathname}?${params.toString()}`)
                   }}
                   className="text-sm text-red-400 hover:text-red-600 px-3 py-2 transition-colors"
                 >
