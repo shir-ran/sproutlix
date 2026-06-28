@@ -162,10 +162,10 @@ export default function DashboardTabs({
         <div id="public-games-panel" className="space-y-4">
 
           {/* Search filters */}
-          <div id="search-filters" className="relative bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
+          <div id="search-filters" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
 
-            {/* Text search (search button pinned bottom-right) */}
-            <div className="flex gap-2">
+            {/* Text search */}
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 id="search-input"
                 type="text"
@@ -173,15 +173,35 @@ export default function DashboardTabs({
                 onChange={e => setSearchInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Search by title..."
-                className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 pr-24 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                className="flex-1 min-w-[220px] border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
               />
               <button
                 id="search-button"
                 onClick={handleSearch}
-                className="absolute bottom-4 right-4 bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors shadow z-10"
+                className="bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors shadow"
               >
                 Search
               </button>
+              {(q || language || game_type) && (
+                <button
+                  id="clear-filters"
+                  onClick={() => {
+                    setSearchInput('')
+                    setSelectedLanguage('')
+                    setSelectedType('')
+                    const params = new URLSearchParams()
+                    params.set('tab', 'public')
+                    params.set('sort', sort)
+                    params.set('q', '')
+                    params.set('language', '')
+                    params.set('game_type', '')
+                    router.push(`${pathname}?${params.toString()}`)
+                  }}
+                  className="bg-red-50 hover:bg-red-100 text-red-600 font-medium px-3 py-2.5 rounded-xl text-sm transition-colors border border-red-200"
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
 
             {/* Filter row */}
@@ -212,27 +232,6 @@ export default function DashboardTabs({
                 ))}
               </select>
 
-              {/* Clear filters */}
-              {(q || language || game_type) && (
-                <button
-                  id="clear-filters"
-                  onClick={() => {
-                    setSearchInput('')
-                    setSelectedLanguage('')
-                    setSelectedType('')
-                    const params = new URLSearchParams()
-                    params.set('tab', 'public')
-                    params.set('sort', sort)
-                    params.set('q', '')
-                    params.set('language', '')
-                    params.set('game_type', '')
-                    router.push(`${pathname}?${params.toString()}`)
-                  }}
-                  className="text-sm text-red-400 hover:text-red-600 px-3 py-2 transition-colors"
-                >
-                  Clear filters
-                </button>
-              )}
             </div>
           </div>
 

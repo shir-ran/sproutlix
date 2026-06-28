@@ -17,8 +17,6 @@ export default async function DashboardPage({
   const language = params.language ?? ''
   const game_type = params.game_type ?? ''
 
-  console.log('Received searchParams:', { tab, sort, q, language, game_type })
-
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -56,10 +54,6 @@ export default async function DashboardPage({
   if (game_type) publicQuery = publicQuery.eq('game_type', game_type)
 
   const { data: publicGames, error: publicError } = await publicQuery
-
-  console.log('Public games query params:', { q, language, game_type })
-  console.log('Public games result:', publicGames)
-  console.log('Public games error:', publicError)
 
   return (
     <div className="space-y-6">
