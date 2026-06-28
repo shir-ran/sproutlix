@@ -179,7 +179,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
           initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -50 }}
-          className="flex flex-col flex-1 justify-between gap-3 sm:gap-5"
+          className="flex flex-col flex-1 gap-2 sm:gap-4"
         >
 
           {/* ── Game card ── */}
@@ -302,7 +302,8 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
                   className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl text-xl sm:text-2xl lg:text-3xl font-black active:scale-90 transition-transform"
                   style={{
                     color: '#633313',
-                    border: 'none'
+                    background: '#ffffff',
+                    border: '2px solid #cbd5e1'
                   }}
                 >
                   {letterObj.letter.toUpperCase()}
@@ -312,7 +313,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
           )}
 
           {/* ── Action buttons ── */}
-          <div id="action-buttons" className="flex gap-2 sm:gap-3 mt-2 sm:mt-auto">
+          <div id="action-buttons" className="flex gap-2 sm:gap-3 mt-2">
             {!result ? (
               <>
                 <button
