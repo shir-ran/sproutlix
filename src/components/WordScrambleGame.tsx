@@ -245,7 +245,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
             {/* Answer slots */}
             <div
               id="answer-slots"
-              className="flex flex-wrap justify-center gap-2 min-h-[48px] sm:min-h-[56px] lg:min-h-[72px] items-center"
+              className="flex flex-nowrap justify-center gap-2 min-h-[48px] sm:min-h-[56px] lg:min-h-[72px] items-center overflow-hidden"
             >
               {result === 'wrong' ? (
                 currentItem.correct_answer.split('').map((letter, i) => (
@@ -255,7 +255,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
                     initial={{ scale: 0, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ delay: i * 0.07, type: 'spring', stiffness: 200 }}
-                    className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl flex items-center justify-center text-xl sm:text-2xl lg:text-3xl font-black shadow-md"
+                    className="h-12 sm:h-14 lg:h-16 rounded-2xl flex-shrink flex items-center justify-center px-3 text-xl sm:text-2xl lg:text-3xl font-black shadow-md"
                     style={{ color: '#1a772a' }}
                   >
                     {letter.toUpperCase()}
@@ -276,7 +276,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
                     animate={{ scale: 1, opacity: 1 }}
                     onClick={() => removeLetter(letterObj, index)}
                     disabled={!!result}
-                    className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl text-xl sm:text-2xl lg:text-3xl font-black shadow-md active:scale-95 transition-transform"
+                    className="h-12 sm:h-14 lg:h-16 rounded-2xl flex-shrink text-xl sm:text-2xl lg:text-3xl font-black shadow-md active:scale-95 transition-transform"
                     style={{
                       color: '#2a5c38',
                       border: 'none',
