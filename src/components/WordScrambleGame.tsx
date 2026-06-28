@@ -81,10 +81,10 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
     return (
       <div
         id="instructions-screen"
-        className="min-h-screen flex items-start justify-center"
+        className="min-h-[100dvh] flex items-start justify-center px-3 py-3"
         style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
       >
-        <div id="instructions-card" className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-8 w-full max-w-xs mx-4">
+        <div id="instructions-card" className="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center space-y-6 sm:space-y-8 w-full max-w-xs mx-4">
           <div id="instructions-icon" style={{ fontSize: '5rem', lineHeight: '1' }}>📖</div>
           <p id="instructions-text" style={{ fontSize: '1.75rem' }} className="text-gray-600 font-medium leading-relaxed" dir="auto">
             {instructions}
@@ -107,10 +107,10 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
     return (
       <div
         id="finished-screen"
-        className="min-h-screen flex items-center justify-center"
+        className="min-h-[100dvh] flex items-center justify-center px-3 py-3"
         style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
       >
-        <div id="finished-card" className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-6 w-full max-w-xs mx-4">
+        <div id="finished-card" className="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center space-y-6 w-full max-w-xs mx-4">
           <div id="finished-emoji" style={{ fontSize: '5rem', lineHeight: '2' }}>🎉</div>
           {finishedMessage && (
             <p id="finished-message" className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.75rem' }}>
@@ -145,12 +145,12 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
   return (
     <div
       id="game-screen"
-      className="min-h-screen flex flex-col px-4 py-6 max-w-md mx-auto"
+      className="min-h-[100dvh] flex flex-col px-3 py-3 sm:px-4 sm:py-6 max-w-md sm:max-w-lg lg:max-w-xl mx-auto overflow-hidden"
       style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
     >
 
       {/* ── Progress bar ── */}
-      <div id="progress-bar-container" className="flex items-center gap-3 mb-6">
+      <div id="progress-bar-container" className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-6">
         <div
           id="progress-bar-track"
           className="flex-1 rounded-full h-4"
@@ -179,13 +179,13 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
           initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -50 }}
-          className="flex flex-col flex-1 gap-5"
+          className="flex flex-col flex-1 justify-between gap-3 sm:gap-5"
         >
 
           {/* ── Game card ── */}
           <div
             id="game-card"
-            className="rounded-3xl shadow-xl p-6"
+            className="rounded-3xl shadow-xl p-4 sm:p-6"
             style={{
               background:
                 result === 'correct' ? '#f0fdf4' :
@@ -200,10 +200,10 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
           >
 
             {/* Clue */}
-            <div id="clue-container" className="text-center mb-5">
+            <div id="clue-container" className="text-center mb-3 sm:mb-5">
               <p
                 id="clue-text"
-                className="text-2xl font-bold"
+                className="text-xl sm:text-2xl font-bold"
                 style={{ color: '#64748b' }}
                 dir="auto"
               >
@@ -245,7 +245,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
             {/* Answer slots */}
             <div
               id="answer-slots"
-              className="flex flex-wrap justify-center gap-2 min-h-[68px] items-center"
+              className="flex flex-wrap justify-center gap-2 min-h-[48px] sm:min-h-[56px] lg:min-h-[72px] items-center"
             >
               {result === 'wrong' ? (
                 currentItem.correct_answer.split('').map((letter, i) => (
@@ -255,7 +255,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
                     initial={{ scale: 0, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ delay: i * 0.07, type: 'spring', stiffness: 200 }}
-                    className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-black shadow-md"
+                    className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl flex items-center justify-center text-xl sm:text-2xl lg:text-3xl font-black shadow-md"
                     style={{ color: '#1a772a' }}
                   >
                     {letter.toUpperCase()}
@@ -276,7 +276,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
                     animate={{ scale: 1, opacity: 1 }}
                     onClick={() => removeLetter(letterObj, index)}
                     disabled={!!result}
-                    className="w-14 h-14 rounded-2xl text-2xl font-black shadow-md active:scale-95 transition-transform"
+                    className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl text-xl sm:text-2xl lg:text-3xl font-black shadow-md active:scale-95 transition-transform"
                     style={{
                       color: '#2a5c38',
                       border: 'none',
@@ -292,14 +292,14 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
 
           {/* ── Scrambled letters pool ── */}
           {!result && (
-            <div id="scrambled-letters-pool" className="flex flex-wrap justify-center gap-3 py-2">
+            <div id="scrambled-letters-pool" className="flex flex-wrap justify-center gap-2 sm:gap-3 py-1 sm:py-2">
               {availableLetters.map((letterObj) => (
                 <motion.button
                   id={`scrambled-letter-${letterObj.originalIndex}`}
                   key={`available-${letterObj.originalIndex}`}
                   whileTap={{ scale: 0.85 }}
                   onClick={() => selectLetter(letterObj)}
-                  className="w-14 h-14 rounded-2xl text-2xl font-black active:scale-90 transition-transform"
+                  className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl text-xl sm:text-2xl lg:text-3xl font-black active:scale-90 transition-transform"
                   style={{
                     color: '#633313',
                     border: 'none'
@@ -312,14 +312,14 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
           )}
 
           {/* ── Action buttons ── */}
-          <div id="action-buttons" className="flex gap-3 mt-auto">
+          <div id="action-buttons" className="flex gap-2 sm:gap-3 mt-2 sm:mt-auto">
             {!result ? (
               <>
                 <button
                   id="reset-button"
                   onClick={resetWord}
-                  className="rounded-2xl text-[2.75rem] font-black shadow-lg active:scale-95 transition-transform flex items-center justify-center"
-                  style={{ background: '#0284c7', color: '#ffffff', border: 'none', width: '90px', fontSize: '2rem', height: '40px' }}
+                  className="rounded-2xl text-2xl sm:text-[2rem] lg:text-[2.5rem] font-black shadow-lg active:scale-95 transition-transform flex items-center justify-center"
+                  style={{ background: '#0284c7', color: '#ffffff', border: 'none', width: '72px', fontSize: '1.75rem', height: '44px' }}
                 >
                   ↺
                 </button>
@@ -327,13 +327,13 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
                   id="check-button"
                   onClick={checkAnswer}
                   disabled={selectedLetters.length !== currentItem.scrambled_letters.length}
-                  className="flex-1 rounded-2xl text-[2.75rem] font-black shadow-lg active:scale-95 transition-transform flex items-center justify-center"
+                  className="flex-1 rounded-2xl text-2xl sm:text-[2rem] lg:text-[2.5rem] font-black shadow-lg active:scale-95 transition-transform flex items-center justify-center"
                   style={{
                     background: selectedLetters.length !== currentItem.scrambled_letters.length ? '#e2e8f0' : '#16a34a',
                     color: selectedLetters.length !== currentItem.scrambled_letters.length ? '#94a3b8' : '#ffffff',
                     border: 'none',
-                    fontSize: '2rem',
-                    height: '40px'
+                    fontSize: '1.75rem',
+                    height: '44px'
                   }}
                 >
                   ✓
@@ -343,12 +343,12 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
               <button
                 id={result === 'wrong' ? 'retry-button' : 'next-button'}
                 onClick={result === 'wrong' ? resetWord : nextWord}
-                className="flex-1 rounded-2xl text-[2.75rem] font-black shadow-lg active:scale-95 transition-transform flex items-center justify-center"
+                className="flex-1 rounded-2xl text-2xl sm:text-[2rem] lg:text-[2.5rem] font-black shadow-lg active:scale-95 transition-transform flex items-center justify-center"
                 style={{
                   background: result === 'correct' ? '#16a34a' : '#0284c7',
                   color: '#ffffff',
-                  height: '40px',
-                  fontSize: '2rem',
+                  height: '44px',
+                  fontSize: '1.75rem',
                   border: 'none'
                 }}
               >
