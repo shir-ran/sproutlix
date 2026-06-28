@@ -10,7 +10,14 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ tab?: string; sort?: string; q?: string; language?: string; game_type?: string }>
 }) {
-  const { tab = 'my', sort = 'newest', q = '', language = '', game_type = '' } = await searchParams
+  const params = await searchParams
+  const tab = params.tab ?? 'my'
+  const sort = params.sort ?? 'newest'
+  const q = params.q ?? ''
+  const language = params.language ?? ''
+  const game_type = params.game_type ?? ''
+
+  console.log('Received searchParams:', { tab, sort, q, language, game_type })
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
