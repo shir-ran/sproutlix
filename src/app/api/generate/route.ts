@@ -1,10 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
-import { generateWordScramble } from '@/lib/gemini'
+import { generateWordScramble, generateMatchingCards } from '@/lib/gemini'
 import { NextResponse } from 'next/server'
 
 export async function POST(request: Request) {
   try {
-    // 1. Verify the user is authenticated
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
 
@@ -12,17 +11,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // 2. Parse the request body
-    const { title, wordList, translationLanguage, instructions, wrongMessage, finishedMessage } = await request.json()
+    const { title, wordList, translationLanguage, instructions, wrongMessage, finishedMessage, gameType } = await request.json()
 
     if (!title || !wordList) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    // 3. Call Gemini AI — this is the ONE AI call
-    const payload = await generateWordScramble(wordList, translationLanguage)
+    // Call the correct AI generator based on game type
+    let payload
+    if (gameType === 'matching_cards') {
+      payload = await generateMatchingCards(wordList, translationLanguage)
+    } else {
+      payload = await generateWordScramble(wordList, translationLanguage)
+    }
 
-    // 4. Save to Supabase
     const { data: game, error } = await supabase
       .from('games')
       .insert({
@@ -30,7 +32,7 @@ export async function POST(request: Request) {
         title,
         subject: payload.subject,
         translation_language: translationLanguage,
-        game_type: 'word_scramble',
+        game_type: gameType || 'word_scramble',
         payload,
         instructions: instructions || null,
         wrong_message: wrongMessage || null,
@@ -39,17 +41,12 @@ export async function POST(request: Request) {
       .select()
       .single()
 
-    if (error) {
-      throw new Error(`Database error: ${error.message}`)
-    }
+    if (error) throw new Error(`Database error: ${error.message}`)
 
     return NextResponse.json({ gameId: game.id })
 
   } catch (error) {
     console.error('Generate error:', error)
-    return NextResponse.json(
-      { error: 'Failed to generate game' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to generate game' }, { status: 500 })
   }
 }

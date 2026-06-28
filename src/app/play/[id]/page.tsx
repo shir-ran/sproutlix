@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
-import WordScrambleGame from '../../../components/WordScrambleGame'
+import WordScrambleGame from '@/components/WordScrambleGame'
+import MatchingCardsGame from '@/components/MatchingCardsGame'
 
 interface PlayPageProps {
   params: Promise<{ id: string }>
@@ -23,19 +24,28 @@ export default async function PlayPage({ params }: PlayPageProps) {
   return (
     <main className="min-h-screen bg-gradient-to-b from-green-50 to-white">
       <div className="max-w-2xl mx-auto px-4 py-8">
+
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-green-600">🌱 Sproutlix</h1>
           <h2 className="text-xl font-semibold text-gray-700 mt-2">{game.title}</h2>
         </div>
 
-        {/* Game Component */}
-        <WordScrambleGame
-          payload={game.payload}
-          instructions={game.instructions}
-          wrongMessage={game.wrong_message}
-          finishedMessage={game.finished_message}
-        />
+        {/* Render correct game component */}
+        {game.game_type === 'matching_cards' ? (
+          <MatchingCardsGame
+            payload={game.payload}
+            instructions={game.instructions}
+            finishedMessage={game.finished_message}
+          />
+        ) : (
+          <WordScrambleGame
+            payload={game.payload}
+            instructions={game.instructions}
+            wrongMessage={game.wrong_message}
+            finishedMessage={game.finished_message}
+          />
+        )}
       </div>
     </main>
   )

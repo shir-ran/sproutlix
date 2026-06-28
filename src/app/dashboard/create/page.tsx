@@ -13,6 +13,7 @@ export default function CreateGamePage() {
   const [instructions, setInstructions] = useState('')
   const [wrongMessage, setWrongMessage] = useState('')
   const [finishedMessage, setFinishedMessage] = useState('')
+  const [gameType, setGameType] = useState('word_scramble')
 
 
   async function handleGenerate() {
@@ -29,7 +30,7 @@ export default function CreateGamePage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, wordList, translationLanguage, instructions, 
-          wrongMessage, finishedMessage }),
+          wrongMessage, finishedMessage, gameType }),
       })
 
       const data = await response.json()
@@ -92,6 +93,43 @@ export default function CreateGamePage() {
             <option value="French">French</option>
             <option value="Spanish">Spanish</option>
           </select>
+        </div>
+
+        {/* Game Type */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Game Type
+          </label>
+          <div id="game-type-selector" className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              id="select-word-scramble"
+              onClick={() => setGameType('word_scramble')}
+              className={`p-4 rounded-xl border-2 text-left transition-colors ${
+                gameType === 'word_scramble'
+                  ? 'border-green-500 bg-green-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+            >
+              <div className="text-2xl mb-1">🔤</div>
+              <div className="font-semibold text-sm text-gray-800">Word Scramble</div>
+              <div className="text-xs text-gray-500 mt-0.5">Unscramble the letters</div>
+            </button>
+            <button
+              type="button"
+              id="select-matching-cards"
+              onClick={() => setGameType('matching_cards')}
+              className={`p-4 rounded-xl border-2 text-left transition-colors ${
+                gameType === 'matching_cards'
+                  ? 'border-green-500 bg-green-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+            >
+              <div className="text-2xl mb-1">🃏</div>
+              <div className="font-semibold text-sm text-gray-800">Matching Cards</div>
+              <div className="text-xs text-gray-500 mt-0.5">Match words to translations</div>
+            </button>
+          </div>
         </div>
 
         {/* Word List */}

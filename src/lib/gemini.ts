@@ -77,3 +77,70 @@ Rules:
     throw new Error('Gemini returned invalid JSON')
   }
 }
+
+export async function generateMatchingCards(
+  wordList: string,
+  translationLanguage: string
+) {
+  const prompt = `
+You are a children's English vocabulary game generator.
+
+Given this word list: ${wordList}
+Translation language: ${translationLanguage}
+
+Generate a matching cards game. The list must have a MINIMUM of 12 pairs.
+If the provided word list has fewer than 12 items, add more related words/expressions to reach exactly 12 pairs.
+If it has more than 12, use all of them.
+
+Return ONLY a valid JSON object with no markdown, no code blocks, no explanation — just raw JSON in exactly this structure:
+{
+  "game_type": "matching_cards",
+  "subject": "Vocabulary: [topic based on the words]",
+  "items": [
+    {
+      "id": 1,
+      "english": "elephant",
+      "translation": "פיל"
+    }
+  ]
+}
+
+Rules:
+- Each item must have a unique id starting from 1
+- english must be the English word or expression
+- translation must be the ${translationLanguage} translation
+- Minimum 12 items, no maximum
+- Return ONLY the JSON object, nothing else
+`
+
+  const response = await fetch(`${GEMINI_API_URL}?key=${process.env.GEMINI_API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7 },
+    }),
+  })
+
+  if (!response.ok) {
+    const errorBody = await response.json()
+    console.error('Gemini error details:', JSON.stringify(errorBody, null, 2))
+    throw new Error(`Gemini API error: ${response.status} - ${errorBody?.error?.message || 'Unknown error'}`)
+  }
+
+  const data = await response.json()
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text
+
+  if (!text) throw new Error('Gemini returned an empty response')
+
+  const cleaned = text
+    .replace(/```json\n?/g, '')
+    .replace(/```\n?/g, '')
+    .trim()
+
+  try {
+    return JSON.parse(cleaned)
+  } catch {
+    throw new Error('Gemini returned invalid JSON')
+  }
+}
