@@ -49,7 +49,11 @@ export default async function DashboardPage({
   if (language) publicQuery = publicQuery.eq('translation_language', language)
   if (game_type) publicQuery = publicQuery.eq('game_type', game_type)
 
-  const { data: publicGames } = await publicQuery
+  const { data: publicGames, error: publicError } = await publicQuery
+
+  console.log('Public games query params:', { q, language, game_type })
+  console.log('Public games result:', publicGames)
+  console.log('Public games error:', publicError)
 
   return (
     <div className="space-y-6">
