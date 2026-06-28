@@ -137,9 +137,9 @@ export default function DashboardTabs({
         <div id="public-games-panel" className="space-y-4">
 
           {/* Search filters */}
-          <div id="search-filters" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
+          <div id="search-filters" className="relative bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
 
-            {/* Text search */}
+            {/* Text search (search button pinned bottom-right) */}
             <div className="flex gap-2">
               <input
                 id="search-input"
@@ -148,12 +148,12 @@ export default function DashboardTabs({
                 onChange={e => setSearchInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Search by title..."
-                className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 pr-24 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
               />
               <button
                 id="search-button"
                 onClick={handleSearch}
-                className="bg-green-600 hover:bg-green-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors"
+                className="absolute bottom-4 right-4 bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors shadow z-10"
               >
                 Search
               </button>

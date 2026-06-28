@@ -17,13 +17,26 @@ export default function TogglePublicButton({ gameId, isPublic }: Props) {
   async function handleToggle() {
     setLoading(true)
     const supabase = createClient()
-    await supabase
-      .from('games')
-      .update({ is_public: !currentState })
-      .eq('id', gameId)
-    setCurrentState(prev => !prev)
-    setLoading(false)
-    router.refresh()
+    try {
+      const { data, error } = await supabase
+        .from('games')
+        .update({ is_public: !currentState })
+        .eq('id', gameId)
+        .select()
+        .single()
+
+      if (error) throw error
+
+      setCurrentState(!!data.is_public)
+      router.refresh()
+    } catch (err) {
+      // surface a simple error for debugging in dev; keep UX minimal
+      // eslint-disable-next-line no-console
+      console.error('Failed to toggle public state', err)
+      alert('Could not update game visibility. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
