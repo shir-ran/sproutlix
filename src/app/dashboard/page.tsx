@@ -49,7 +49,6 @@ export default async function DashboardPage({
     .from('games')
     .select('*')
     .eq('is_public', true)
-    .neq('user_id', user!.id)
     .order('created_at', { ascending: false })
 
   if (q) publicQuery = publicQuery.ilike('title', `%${q}%`)
