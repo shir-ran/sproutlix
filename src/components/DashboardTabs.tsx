@@ -1,0 +1,294 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter, usePathname } from 'next/navigation'
+import Link from 'next/link'
+import CopyLinkButton from './CopyLinkButton'
+import DeleteGameButton from './DeleteGameButton'
+import TogglePublicButton from './TogglePublicButton'
+
+interface Game {
+  id: string
+  title: string
+  subject: string
+  game_type: string
+  translation_language: string
+  is_public: boolean
+  created_at: string
+  user_id: string
+}
+
+interface Props {
+  tab: string
+  sort: string
+  q: string
+  language: string
+  game_type: string
+  myGames: Game[]
+  publicGames: Game[]
+}
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'title_az', label: 'Title A→Z' },
+  { value: 'title_za', label: 'Title Z→A' },
+]
+
+const LANGUAGE_OPTIONS = ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish']
+const GAME_TYPE_OPTIONS = [{ value: 'word_scramble', label: 'Word Scramble' }]
+
+export default function DashboardTabs({
+  tab, sort, q, language, game_type, myGames, publicGames
+}: Props) {
+  const router = useRouter()
+  const pathname = usePathname()
+
+  const [searchInput, setSearchInput] = useState(q)
+  const [selectedLanguage, setSelectedLanguage] = useState(language)
+  const [selectedType, setSelectedType] = useState(game_type)
+
+  function updateParams(updates: Record<string, string>) {
+    const params = new URLSearchParams({
+      tab, sort, q, language, game_type, ...updates
+    })
+    router.push(`${pathname}?${params.toString()}`)
+  }
+
+  function handleSearch() {
+    updateParams({ q: searchInput, language: selectedLanguage, game_type: selectedType, tab: 'public' })
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'Enter') handleSearch()
+  }
+
+  return (
+    <div className="space-y-5">
+
+      {/* ── Tab switcher ── */}
+      <div id="tab-switcher" className="flex gap-1 bg-gray-100 p-1 rounded-2xl w-fit">
+        <button
+          id="tab-my-games"
+          onClick={() => updateParams({ tab: 'my' })}
+          className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+            tab === 'my'
+              ? 'bg-white text-green-700 shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          My Games
+        </button>
+        <button
+          id="tab-public-games"
+          onClick={() => updateParams({ tab: 'public' })}
+          className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+            tab === 'public'
+              ? 'bg-white text-green-700 shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Public Games
+        </button>
+      </div>
+
+      {/* ── MY GAMES TAB ── */}
+      {tab === 'my' && (
+        <div id="my-games-panel" className="space-y-4">
+
+          {/* Sort controls */}
+          <div id="sort-controls" className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm text-gray-500 font-medium">Sort by:</span>
+            {SORT_OPTIONS.map(option => (
+              <button
+                key={option.value}
+                id={`sort-${option.value}`}
+                onClick={() => updateParams({ sort: option.value })}
+                className={`text-sm px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                  sort === option.value
+                    ? 'bg-green-600 text-white'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Games grid */}
+          {myGames.length > 0 ? (
+            <div id="my-games-grid" className="grid gap-4 sm:grid-cols-2">
+              {myGames.map(game => (
+                <GameCard
+                  key={game.id}
+                  game={game}
+                  showControls
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState />
+          )}
+        </div>
+      )}
+
+      {/* ── PUBLIC GAMES TAB ── */}
+      {tab === 'public' && (
+        <div id="public-games-panel" className="space-y-4">
+
+          {/* Search filters */}
+          <div id="search-filters" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
+
+            {/* Text search */}
+            <div className="flex gap-2">
+              <input
+                id="search-input"
+                type="text"
+                value={searchInput}
+                onChange={e => setSearchInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Search by title..."
+                className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+              />
+              <button
+                id="search-button"
+                onClick={handleSearch}
+                className="bg-green-600 hover:bg-green-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors"
+              >
+                Search
+              </button>
+            </div>
+
+            {/* Filter row */}
+            <div className="flex gap-2 flex-wrap">
+              {/* Language filter */}
+              <select
+                id="language-filter"
+                value={selectedLanguage}
+                onChange={e => setSelectedLanguage(e.target.value)}
+                className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+              >
+                <option value="">All languages</option>
+                {LANGUAGE_OPTIONS.map(l => (
+                  <option key={l} value={l}>{l}</option>
+                ))}
+              </select>
+
+              {/* Game type filter */}
+              <select
+                id="game-type-filter"
+                value={selectedType}
+                onChange={e => setSelectedType(e.target.value)}
+                className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+              >
+                <option value="">All types</option>
+                {GAME_TYPE_OPTIONS.map(t => (
+                  <option key={t.value} value={t.value}>{t.label}</option>
+                ))}
+              </select>
+
+              {/* Clear filters */}
+              {(q || language || game_type) && (
+                <button
+                  id="clear-filters"
+                  onClick={() => {
+                    setSearchInput('')
+                    setSelectedLanguage('')
+                    setSelectedType('')
+                    updateParams({ q: '', language: '', game_type: '', tab: 'public' })
+                  }}
+                  className="text-sm text-red-400 hover:text-red-600 px-3 py-2 transition-colors"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Public games grid */}
+          {publicGames.length > 0 ? (
+            <div id="public-games-grid" className="grid gap-4 sm:grid-cols-2">
+              {publicGames.map(game => (
+                <GameCard
+                  key={game.id}
+                  game={game}
+                  showControls={false}
+                />
+              ))}
+            </div>
+          ) : (
+            <div id="no-public-games" className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-200">
+              <p className="text-4xl mb-3">🔍</p>
+              <p className="text-gray-500">No public games found</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Game card ────────────────────────────────────────────────────
+function GameCard({ game, showControls }: { game: Game; showControls: boolean }) {
+  return (
+    <div
+      id={`game-card-${game.id}`}
+      className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-3 hover:shadow-md transition-shadow"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 id={`game-title-${game.id}`} className="font-semibold text-gray-800 truncate">{game.title}</h3>
+          <p id={`game-subject-${game.id}`} className="text-sm text-gray-500 truncate">{game.subject}</p>
+        </div>
+        <div className="flex flex-col items-end gap-1 shrink-0">
+          <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium whitespace-nowrap">
+            {game.game_type.replace('_', ' ')}
+          </span>
+          <span className="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded-full font-medium">
+            {game.translation_language}
+          </span>
+        </div>
+      </div>
+
+      <p id={`game-date-${game.id}`} className="text-xs text-gray-400">
+        {new Date(game.created_at).toLocaleDateString('en-IL', {
+          day: 'numeric', month: 'short', year: 'numeric'
+        })}
+      </p>
+
+      {/* Action buttons */}
+      <div id={`game-actions-${game.id}`} className="flex gap-2 pt-1 flex-wrap">
+        <Link
+          href={`/play/${game.id}`}
+          className="flex-1 text-center text-sm bg-green-50 hover:bg-green-100 text-green-700 font-medium px-3 py-2 rounded-lg transition-colors"
+        >
+          Play
+        </Link>
+        <CopyLinkButton gameId={game.id} />
+        {showControls && (
+          <>
+            <TogglePublicButton gameId={game.id} isPublic={game.is_public} />
+            <DeleteGameButton gameId={game.id} />
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ── Empty state ──────────────────────────────────────────────────
+function EmptyState() {
+  return (
+    <div id="empty-state" className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-200">
+      <p className="text-5xl mb-4">🎮</p>
+      <h3 className="text-lg font-semibold text-gray-700">No games yet</h3>
+      <p className="text-gray-400 mt-1 mb-6">Create your first word scramble game</p>
+      <Link
+        href="/dashboard/create"
+        className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-3 rounded-xl transition-colors"
+      >
+        Create First Game
+      </Link>
+    </div>
+  )
+}
