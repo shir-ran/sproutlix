@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import WordScrambleGame from '@/components/WordScrambleGame'
 import MatchingCardsGame from '@/components/MatchingCardsGame'
+import QuizGame from '@/components/QuizGame'
 
 interface PlayPageProps {
   params: Promise<{ id: string }>
@@ -38,6 +39,13 @@ export default async function PlayPage({ params }: PlayPageProps) {
             instructions={game.instructions}
             finishedMessage={game.finished_message}
             wrongMessage={game.wrong_message}
+          />
+        ) : game.game_type === 'quiz' ? (
+          <QuizGame
+            payload={game.payload}
+            instructions={game.instructions}
+            wrongMessage={game.wrong_message}
+            finishedMessage={game.finished_message}
           />
         ) : (
           <WordScrambleGame

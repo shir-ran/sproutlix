@@ -40,7 +40,6 @@ export async function POST(request: Request) {
       payload = await generateWordScramble(wordList, translationLanguage)
     }
 
-    console.log('Generated payload:', JSON.stringify(payload, null, 2))
 
     const { data: game, error } = await supabase
       .from('games')
