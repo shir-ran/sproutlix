@@ -19,10 +19,11 @@ interface Props {
   payload: GamePayload
   instructions?: string
   finishedMessage?: string
+  wrongMessage?: string
 }
 
 interface CardState {
-  id: string          // e.g. "en-1" or "tr-1"
+  id: string
   pairId: number
   text: string
   type: 'english' | 'translation'
@@ -34,7 +35,7 @@ function shuffle<T>(arr: T[]): T[] {
   return [...arr].sort(() => Math.random() - 0.5)
 }
 
-export default function MatchingCardsGame({ payload, instructions, finishedMessage }: Props) {
+export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage }: Props) {
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [finished, setFinished] = useState(false)
   const [englishCards, setEnglishCards] = useState<CardState[]>([])
@@ -42,6 +43,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
   const [selectedCard, setSelectedCard] = useState<CardState | null>(null)
   const [wrongPair, setWrongPair] = useState<[string, string] | null>(null)
   const [matchedCount, setMatchedCount] = useState(0)
+  const [showWrongToast, setShowWrongToast] = useState(false)
 
   function initCards() {
     const eng: CardState[] = shuffle(payload.items.map(item => ({
@@ -66,6 +68,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
     setWrongPair(null)
     setMatchedCount(0)
     setFinished(false)
+    setShowWrongToast(false)
   }
 
   useEffect(() => { initCards() }, [])
@@ -73,32 +76,26 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
   function handleCardClick(card: CardState) {
     if (card.matched || wrongPair) return
 
-    // Clicking same card deselects it
     if (selectedCard?.id === card.id) {
       setSelectedCard(null)
       updateCard(card.id, { selected: false })
       return
     }
 
-    // First selection
     if (!selectedCard) {
       setSelectedCard(card)
       updateCard(card.id, { selected: true })
       return
     }
 
-    // Second selection — must be from the other column
     if (selectedCard.type === card.type) {
-      // Same column — switch selection
       updateCard(selectedCard.id, { selected: false })
       setSelectedCard(card)
       updateCard(card.id, { selected: true })
       return
     }
 
-    // Check match
     if (selectedCard.pairId === card.pairId) {
-      // Correct match
       updateCard(selectedCard.id, { matched: true, selected: false })
       updateCard(card.id, { matched: true, selected: false })
       setSelectedCard(null)
@@ -108,10 +105,16 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
         setTimeout(() => setFinished(true), 600)
       }
     } else {
-      // Wrong match — flash red then reset
       setWrongPair([selectedCard.id, card.id])
       updateCard(selectedCard.id, { selected: false })
       updateCard(card.id, { selected: false })
+
+      // Show toast only if wrongMessage is set
+      if (wrongMessage) {
+        setShowWrongToast(true)
+        setTimeout(() => setShowWrongToast(false), 1800)
+      }
+
       setTimeout(() => {
         setWrongPair(null)
         setSelectedCard(null)
@@ -193,19 +196,43 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
   return (
     <div
       id="game-screen"
-      className="min-h-screen flex flex-col px-3 py-6"
+      className="fixed inset-0 flex flex-col px-3 py-4"
       style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
     >
-      {/* Progress */}
-      <div id="progress-bar-container" className="flex items-center gap-3 mb-6 max-w-2xl mx-auto w-full">
+      {/* Wrong message toast */}
+      <AnimatePresence>
+        {showWrongToast && wrongMessage && (
+          <motion.div
+            id="wrong-toast"
+            initial={{ opacity: 0, y: -20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.95 }}
+            className="absolute top-4 left-1/2 z-50 rounded-2xl px-6 py-4 shadow-xl text-center font-bold"
+            style={{
+              transform: 'translateX(-50%)',
+              background: '#ef4444',
+              color: '#ffffff',
+              fontSize: '1.3rem',
+              maxWidth: '80vw',
+              whiteSpace: 'nowrap',
+            }}
+            dir="auto"
+          >
+            {wrongMessage}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Progress bar */}
+      <div id="progress-bar-container" className="flex items-center gap-3 mb-3">
         <div
           id="progress-bar-track"
-          className="flex-1 rounded-full h-4"
+          className="flex-1 rounded-full h-3"
           style={{ background: '#bbf7d0' }}
         >
           <motion.div
             id="progress-bar-fill"
-            className="h-4 rounded-full"
+            className="h-3 rounded-full"
             style={{ background: '#16a34a' }}
             animate={{ width: `${(matchedCount / payload.items.length) * 100}%` }}
             transition={{ duration: 0.4 }}
@@ -213,29 +240,37 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
         </div>
         <span
           id="progress-counter"
-          className="text-base font-black w-14 text-right"
+          className="text-sm font-black w-14 text-right"
           style={{ color: '#15803d' }}
         >
           {matchedCount}/{payload.items.length}
         </span>
       </div>
 
-      {/* Two columns */}
-      <div id="cards-container" className="flex gap-3 max-w-2xl mx-auto w-full flex-1">
+      {/* Column headers */}
+      <div id="column-headers" className="flex gap-3 mb-2">
+        <p className="flex-1 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">English</p>
+        <p className="flex-1 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">🌍</p>
+      </div>
+
+      {/* Cards — flex-1 fills remaining height, cards split it equally */}
+      <div id="cards-container" className="flex gap-3 flex-1 min-h-0">
 
         {/* English column */}
-        <div id="english-column" className="flex-1 flex flex-col gap-2">
-          <p className="text-center text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">English</p>
+        <div id="english-column" className="flex-1 flex flex-col gap-1.5 min-h-0">
           {englishCards.map(card => (
             <motion.button
               key={card.id}
               id={`card-${card.id}`}
               onClick={() => handleCardClick(card)}
               disabled={card.matched}
-              whileTap={card.matched ? {} : { scale: 0.95 }}
-              animate={{ scale: wrongPair && (wrongPair[0] === card.id || wrongPair[1] === card.id) ? [1, 1.05, 1] : 1 }}
-              className="w-full rounded-2xl px-3 py-3 text-sm font-bold shadow-md transition-all text-center"
-              style={getCardStyle(card)}
+              whileTap={card.matched ? {} : { scale: 0.96 }}
+              className="flex-1 w-full rounded-xl font-bold shadow-sm transition-colors flex items-center justify-center text-center px-2"
+              style={{
+                ...getCardStyle(card),
+                fontSize: 'clamp(0.65rem, 2vw, 0.9rem)',
+                minHeight: 0,
+              }}
             >
               {card.text}
             </motion.button>
@@ -243,20 +278,20 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
         </div>
 
         {/* Translation column */}
-        <div id="translation-column" className="flex-1 flex flex-col gap-2">
-          <p className="text-center text-xs font-bold text-gray-400 uppercase tracking-wider mb-1" dir="auto">
-            {payload.items[0]?.translation ? '🌍' : 'Translation'}
-          </p>
+        <div id="translation-column" className="flex-1 flex flex-col gap-1.5 min-h-0">
           {translationCards.map(card => (
             <motion.button
               key={card.id}
               id={`card-${card.id}`}
               onClick={() => handleCardClick(card)}
               disabled={card.matched}
-              whileTap={card.matched ? {} : { scale: 0.95 }}
-              animate={{ scale: wrongPair && (wrongPair[0] === card.id || wrongPair[1] === card.id) ? [1, 1.05, 1] : 1 }}
-              className="w-full rounded-2xl px-3 py-3 text-sm font-bold shadow-md transition-all text-center"
-              style={getCardStyle(card)}
+              whileTap={card.matched ? {} : { scale: 0.96 }}
+              className="flex-1 w-full rounded-xl font-bold shadow-sm transition-colors flex items-center justify-center text-center px-2"
+              style={{
+                ...getCardStyle(card),
+                fontSize: 'clamp(0.65rem, 2vw, 0.9rem)',
+                minHeight: 0,
+              }}
               dir="auto"
             >
               {card.text}
@@ -266,12 +301,12 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
       </div>
 
       {/* Reset button */}
-      <div className="flex justify-center mt-6">
+      <div id="reset-container" className="flex justify-center mt-3">
         <button
           id="reset-button"
           onClick={initCards}
           className="rounded-2xl font-black shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2 px-8"
-          style={{ background: '#0284c7', color: '#ffffff', border: 'none', height: '52px', fontSize: '1.1rem' }}
+          style={{ background: '#0284c7', color: '#ffffff', border: 'none', height: '48px', fontSize: '1rem' }}
         >
           ↺ Reset
         </button>

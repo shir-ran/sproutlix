@@ -37,6 +37,7 @@ export default async function PlayPage({ params }: PlayPageProps) {
             payload={game.payload}
             instructions={game.instructions}
             finishedMessage={game.finished_message}
+            wrongMessage={game.wrong_message}
           />
         ) : (
           <WordScrambleGame
