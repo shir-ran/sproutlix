@@ -144,3 +144,126 @@ Rules:
     throw new Error('Gemini returned invalid JSON')
   }
 }
+
+export async function generateVocabularyQuiz(
+  topic: string,
+  wordList: string,
+  translationLanguage: string
+) {
+  const prompt = `
+You are a children's English vocabulary quiz generator.
+
+Given this word list: ${wordList}
+Translation language: ${translationLanguage}
+Topic: ${topic}
+
+Generate a multiple choice vocabulary quiz. For each word/phrase:
+1. The question is the English word or phrase
+2. The correct answer is its ${translationLanguage} translation
+3. Generate 3 wrong answers that are plausible ${translationLanguage} words/phrases (not the correct answer)
+4. If the word list is less than 12 words, generate more words that are of a similar subject and the same vocabulary level to complete the list to 12 words.
+
+Return ONLY a valid JSON object with no markdown, no code blocks — just raw JSON:
+{
+  "game_type": "quiz",
+  "quiz_mode": "vocabulary",
+  "subject": "Vocabulary Quiz: ${topic}",
+  "items": [
+    {
+      "id": 1,
+      "question": "elephant",
+      "correct_answer": "פיל",
+      "wrong_answers": ["כלב", "חתול", "סוס"],
+      "explanation": null
+    }
+  ]
+}
+
+Rules:
+- wrong_answers must have exactly 3 items
+- wrong_answers must be plausible but clearly wrong translations
+- explanation is always null for vocabulary mode
+- Return ONLY the JSON object, nothing else
+`
+
+  return await callGemini(prompt)
+}
+
+export async function generateGrammarQuiz(
+  topic: string,
+  sampleQA: string,
+  questionCount: number,
+  translationLanguage: string
+) {
+  const prompt = `
+You are an expert ESL (English as a Second Language) pedagogical assistant for the "Sproutlix" platform. Your task is to generate an interactive multiple-choice Q&A game for a child practicing English.
+
+The parent provided the following inputs:
+- Topic: ${topic}
+- Examples/Context: ${sampleQA}
+- Number of questions: ${questionCount}
+
+INSTRUCTIONS:
+1. Generate exactly the requested number of questions.
+2. Each item must be a full, natural question in English (conversation style).
+3. Provide exactly 3 options for wrong answers, (distractors) that must represent common grammatical mistakes that non native speakers make for this specific grammar topic (e.g., mixing up do/does, forgetting 's' in present simple, wrong pronouns). 
+4. Correct answer must be 100% grammatically correct.
+5. Provide a short explanation in ${translationLanguage} explaining why the correct answer is right based on the grammar rule.
+6. Follow the same topic, style, and difficulty as the sample questions
+
+You must respond ONLY with a valid JSON object matching the schema below. Do not include any markdown formatting (like \`\`\`json), introduction, or prose.
+
+EXPECTED JSON SCHEMA:
+{
+  "game_type": "quiz",
+  "quiz_mode": "grammar",
+  "subject": "Grammar Quiz: ${topic}",
+  "items": [
+    {
+      "id": "number",
+      "question": "string (the full question)",
+      "wrong_answers": ["string", "string", "string"],
+      "correct_answer": "string (must match exactly one of the options)",
+      "explanation": "string (explanation in ${translationLanguage} why the correct answer is right)"
+    }
+  ]
+}
+
+`
+
+  return await callGemini(prompt)
+}
+
+// Shared Gemini caller
+async function callGemini(prompt: string) {
+  const response = await fetch(`${GEMINI_API_URL}?key=${process.env.GEMINI_API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7 },
+    }),
+  })
+
+  if (!response.ok) {
+    const errorBody = await response.json()
+    console.error('Gemini error details:', JSON.stringify(errorBody, null, 2))
+    throw new Error(`Gemini API error: ${response.status} - ${errorBody?.error?.message || 'Unknown error'}`)
+  }
+
+  const data = await response.json()
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text
+
+  if (!text) throw new Error('Gemini returned an empty response')
+
+  const cleaned = text
+    .replace(/```json\n?/g, '')
+    .replace(/```\n?/g, '')
+    .trim()
+
+  try {
+    return JSON.parse(cleaned)
+  } catch {
+    throw new Error('Gemini returned invalid JSON')
+  }
+}

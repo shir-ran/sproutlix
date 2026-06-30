@@ -5,21 +5,34 @@ import { useRouter } from 'next/navigation'
 
 export default function CreateGamePage() {
   const router = useRouter()
+
+  // Common fields
   const [title, setTitle] = useState('')
-  const [wordList, setWordList] = useState('')
   const [translationLanguage, setTranslationLanguage] = useState('Hebrew')
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState('')
   const [instructions, setInstructions] = useState('')
   const [wrongMessage, setWrongMessage] = useState('')
   const [finishedMessage, setFinishedMessage] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  // Game type
   const [gameType, setGameType] = useState('word_scramble')
 
+  // Word scramble + matching cards + vocabulary quiz
+  const [wordList, setWordList] = useState('')
+
+  // Quiz specific
+  const [quizMode, setQuizMode] = useState<'vocabulary' | 'grammar'>('vocabulary')
+  const [sampleQA, setSampleQA] = useState('')
+  const [questionCount, setQuestionCount] = useState(8)
 
   async function handleGenerate() {
-    if (!title.trim() || !wordList.trim()) {
-      setError('Please fill in both the title and word list.')
-      return
+    if (!title.trim()) { setError('Please add a title.'); return }
+    if (gameType !== 'quiz' || quizMode === 'vocabulary') {
+      if (!wordList.trim()) { setError('Please enter a word list.'); return }
+    }
+    if (gameType === 'quiz' && quizMode === 'grammar') {
+      if (!sampleQA.trim()) { setError('Please enter at least 2 sample questions and answers.'); return }
     }
 
     setIsLoading(true)
@@ -29,17 +42,22 @@ export default function CreateGamePage() {
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, wordList, translationLanguage, instructions, 
-          wrongMessage, finishedMessage, gameType }),
+        body: JSON.stringify({
+          title,
+          wordList,
+          translationLanguage,
+          instructions,
+          wrongMessage,
+          finishedMessage,
+          gameType,
+          quizMode,
+          sampleQA,
+          questionCount,
+        }),
       })
 
       const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Something went wrong')
-      }
-
-      // Redirect to the play page
+      if (!response.ok) throw new Error(data.error || 'Something went wrong')
       router.push(`/play/${data.gameId}`)
 
     } catch (err: unknown) {
@@ -55,36 +73,57 @@ export default function CreateGamePage() {
       {/* Header */}
       <div>
         <h2 className="text-2xl font-bold text-gray-800">Create New Game</h2>
-        <p className="text-gray-500 mt-1">
-          Type your word list and AI will generate the game instantly
-        </p>
+        <p className="text-gray-500 mt-1">Type your content and AI will generate the game instantly</p>
       </div>
 
-      {/* Form */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
 
         {/* Game Title */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
-            Game Title
-          </label>
+          <label className="block text-sm font-medium text-gray-700">Game Title</label>
           <input
             type="text"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={e => setTitle(e.target.value)}
             placeholder="e.g. Animals Vocabulary"
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
           />
         </div>
 
+        {/* Game Type selector */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">Game Type</label>
+          <div id="game-type-selector" className="grid grid-cols-3 gap-3">
+            {[
+              { value: 'word_scramble', emoji: '🔤', label: 'Word Scramble', desc: 'Unscramble letters' },
+              { value: 'matching_cards', emoji: '🃏', label: 'Matching Cards', desc: 'Match pairs' },
+              { value: 'quiz', emoji: '❓', label: 'Quiz', desc: 'Multiple choice' },
+            ].map(type => (
+              <button
+                key={type.value}
+                type="button"
+                id={`select-${type.value}`}
+                onClick={() => setGameType(type.value)}
+                className={`p-4 rounded-xl border-2 text-left transition-colors ${
+                  gameType === type.value
+                    ? 'border-green-500 bg-green-50'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <div className="text-2xl mb-1">{type.emoji}</div>
+                <div className="font-semibold text-sm text-gray-800">{type.label}</div>
+                <div className="text-xs text-gray-500 mt-0.5">{type.desc}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Translation Language */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
-            Translation Language
-          </label>
+          <label className="block text-sm font-medium text-gray-700">Translation Language</label>
           <select
             value={translationLanguage}
-            onChange={(e) => setTranslationLanguage(e.target.value)}
+            onChange={e => setTranslationLanguage(e.target.value)}
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
           >
             <option value="Hebrew">Hebrew</option>
@@ -95,71 +134,110 @@ export default function CreateGamePage() {
           </select>
         </div>
 
-        {/* Game Type */}
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
-            Game Type
-          </label>
-          <div id="game-type-selector" className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              id="select-word-scramble"
-              onClick={() => setGameType('word_scramble')}
-              className={`p-4 rounded-xl border-2 text-left transition-colors ${
-                gameType === 'word_scramble'
-                  ? 'border-green-500 bg-green-50'
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
-            >
-              <div className="text-2xl mb-1">🔤</div>
-              <div className="font-semibold text-sm text-gray-800">Word Scramble</div>
-              <div className="text-xs text-gray-500 mt-0.5">Unscramble the letters</div>
-            </button>
-            <button
-              type="button"
-              id="select-matching-cards"
-              onClick={() => setGameType('matching_cards')}
-              className={`p-4 rounded-xl border-2 text-left transition-colors ${
-                gameType === 'matching_cards'
-                  ? 'border-green-500 bg-green-50'
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
-            >
-              <div className="text-2xl mb-1">🃏</div>
-              <div className="font-semibold text-sm text-gray-800">Matching Cards</div>
-              <div className="text-xs text-gray-500 mt-0.5">Match words to translations</div>
-            </button>
+        {/* ── Quiz mode toggle (only shown for quiz type) ── */}
+        {gameType === 'quiz' && (
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">Quiz Mode</label>
+            <div id="quiz-mode-toggle" className="flex gap-2">
+              <button
+                type="button"
+                id="quiz-mode-vocabulary"
+                onClick={() => setQuizMode('vocabulary')}
+                className={`flex-1 py-3 rounded-xl border-2 font-semibold text-sm transition-colors ${
+                  quizMode === 'vocabulary'
+                    ? 'border-green-500 bg-green-50 text-green-700'
+                    : 'border-gray-200 text-gray-500 hover:border-gray-300'
+                }`}
+              >
+                📚 Vocabulary
+              </button>
+              <button
+                type="button"
+                id="quiz-mode-grammar"
+                onClick={() => setQuizMode('grammar')}
+                className={`flex-1 py-3 rounded-xl border-2 font-semibold text-sm transition-colors ${
+                  quizMode === 'grammar'
+                    ? 'border-green-500 bg-green-50 text-green-700'
+                    : 'border-gray-200 text-gray-500 hover:border-gray-300'
+                }`}
+              >
+                ✏️ Grammar
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Word List */}
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
-            Word List
-          </label>
-          <p className="text-xs text-gray-400">
-            Enter one word per line, or separate with commas
-          </p>
-          <textarea
-            value={wordList}
-            onChange={(e) => setWordList(e.target.value)}
-            placeholder={`elephant\nlion\nzebra\ngiraffe\nmonkey`}
-            rows={6}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none font-mono text-sm"
-          />
-        </div>
+        {/* ── Word list (word scramble, matching cards, vocabulary quiz) ── */}
+        {(gameType !== 'quiz' || quizMode === 'vocabulary') && (
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">Word List</label>
+            <p className="text-xs text-gray-400">One word or phrase per line</p>
+            <textarea
+              value={wordList}
+              onChange={e => setWordList(e.target.value)}
+              placeholder={`elephant\nlion\nzebra`}
+              rows={6}
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none font-mono text-sm"
+            />
+          </div>
+        )}
 
-        {/* Instructions (optional) */}
+        {/* ── Grammar quiz inputs ── */}
+        {gameType === 'quiz' && quizMode === 'grammar' && (
+          <>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">
+                Sample Questions & Answers
+              </label>
+              <p className="text-xs text-gray-400">
+                Write 2–3 examples. AI will follow your style and topic to generate more.
+                Format: one Q&A per line, question and answer separated by a dash.
+              </p>
+              <textarea
+                value={sampleQA}
+                onChange={e => setSampleQA(e.target.value)}
+                placeholder={`She ___ to school every day. - goes\nThey ___ playing football now. - are\nHe ___ eaten lunch yet. - hasn't`}
+                rows={5}
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none text-sm"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">
+                Number of Questions to Generate
+              </label>
+              <div id="question-count-selector" className="flex items-center gap-4">
+                <input
+                  type="range"
+                  min={6}
+                  max={16}
+                  value={questionCount}
+                  onChange={e => setQuestionCount(Number(e.target.value))}
+                  className="flex-1 accent-green-600"
+                />
+                <span
+                  id="question-count-display"
+                  className="w-10 text-center font-black text-xl text-green-700"
+                >
+                  {questionCount}
+                </span>
+              </div>
+              <div className="flex justify-between text-xs text-gray-400 px-0.5">
+                <span>6 min</span>
+                <span>16 max</span>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Instructions */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">
             Instructions <span className="text-gray-400 font-normal">(optional)</span>
           </label>
-          <p className="text-xs text-gray-400">
-            A short message for your child explaining how to play — write in any language
-          </p>
           <textarea
             value={instructions}
-            onChange={(e) => setInstructions(e.target.value)}
+            onChange={e => setInstructions(e.target.value)}
             placeholder="e.g. ראה את המילה בעברית וסדר את האותיות הנכון!"
             rows={2}
             dir="auto"
@@ -167,50 +245,44 @@ export default function CreateGamePage() {
           />
         </div>
 
-        {/* Wrong answer message (optional) */}
+        {/* Wrong answer message */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">
             Wrong answer message <span className="text-gray-400 font-normal">(optional)</span>
           </label>
-          <p className="text-xs text-gray-400">
-            Shown when the player makes a mistake — write in any language
-          </p>
           <input
             type="text"
             value={wrongMessage}
-            onChange={(e) => setWrongMessage(e.target.value)}
+            onChange={e => setWrongMessage(e.target.value)}
             placeholder="e.g. !נסה שוב"
             dir="auto"
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
           />
         </div>
 
-        {/* Finished message (optional) */}
+        {/* Finished message */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">
             Finished message <span className="text-gray-400 font-normal">(optional)</span>
           </label>
-          <p className="text-xs text-gray-400">
-            Shown when the player completes all words — write in any language
-          </p>
           <input
             type="text"
             value={finishedMessage}
-            onChange={(e) => setFinishedMessage(e.target.value)}
+            onChange={e => setFinishedMessage(e.target.value)}
             placeholder="e.g. !כל הכבוד, סיימת את המשחק"
             dir="auto"
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
           />
         </div>
 
-        {/* Error Message */}
+        {/* Error */}
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-sm">
             {error}
           </div>
         )}
 
-        {/* Generate Button */}
+        {/* Generate button */}
         <button
           onClick={handleGenerate}
           disabled={isLoading}
@@ -224,22 +296,9 @@ export default function CreateGamePage() {
               </svg>
               Generating with AI...
             </span>
-          ) : (
-            '✨ Generate Game'
-          )}
+          ) : '✨ Generate Game'}
         </button>
       </div>
-
-      {/* Info Box */}
-      <div className="bg-green-50 rounded-xl p-4 text-sm text-green-700 space-y-1">
-        <p className="font-medium">How it works</p>
-        <ul className="space-y-1 text-green-600 list-disc list-inside">
-          <li>AI scrambles the letters and adds translations</li>
-          <li>A shareable link is generated automatically</li>
-          <li>Your child plays without needing an account</li>
-        </ul>
-      </div>
-
     </div>
   )
 }

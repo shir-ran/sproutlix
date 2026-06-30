@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { generateWordScramble, generateMatchingCards } from '@/lib/gemini'
+import { generateWordScramble, generateMatchingCards, generateVocabularyQuiz, generateGrammarQuiz } from '@/lib/gemini'
 import { NextResponse } from 'next/server'
 
 export async function POST(request: Request) {
@@ -11,16 +11,31 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { title, wordList, translationLanguage, instructions, wrongMessage, finishedMessage, gameType } = await request.json()
+    const {
+      title,
+      wordList,
+      translationLanguage,
+      instructions,
+      wrongMessage,
+      finishedMessage,
+      gameType,
+      quizMode,
+      sampleQA,
+      questionCount,
+    } = await request.json()
 
-    if (!title || !wordList) {
+    if (!title) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    // Call the correct AI generator based on game type
     let payload
+
     if (gameType === 'matching_cards') {
       payload = await generateMatchingCards(wordList, translationLanguage)
+    } else if (gameType === 'quiz' && quizMode === 'grammar') {
+      payload = await generateGrammarQuiz(title, sampleQA, questionCount, translationLanguage)
+    } else if (gameType === 'quiz' && quizMode === 'vocabulary') {
+      payload = await generateVocabularyQuiz(title, wordList, translationLanguage)
     } else {
       payload = await generateWordScramble(wordList, translationLanguage)
     }
