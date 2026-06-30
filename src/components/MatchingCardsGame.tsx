@@ -187,9 +187,9 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
         className="min-h-screen flex items-start justify-center pt-12"
         style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
       >
-        <div id="instructions-card" className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-8 w-full max-w-xs mx-4">
+          <div id="instructions-card" className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-8 w-full max-w-xs mx-4">
           <div id="instructions-icon" style={{ fontSize: '5rem', lineHeight: '1' }}>📖</div>
-          <p id="instructions-text" style={{ fontSize: '1.75rem' }} className="text-gray-600 font-medium leading-relaxed" dir="auto">
+          <p id="instructions-text" style={{ fontSize: '1.9rem' }} className="text-gray-600 font-medium leading-relaxed" dir="auto">
             {instructions}
           </p>
           <button
@@ -210,24 +210,24 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
     return (
       <div
         id="finished-screen"
-        className="min-h-screen flex items-center justify-center"
+        className="min-h-screen flex items-start justify-center pt-8 pb-8"
         style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
       >
-        <div id="finished-card" className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-6 w-full max-w-xs mx-4">
-          <div id="finished-emoji" style={{ fontSize: '5rem', lineHeight: '1.2' }}>🎉</div>
+        <div id="finished-card" className="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center space-y-4 w-full max-w-xs mx-4">
+          <div id="finished-emoji" style={{ fontSize: '4.5rem', lineHeight: '1.1' }}>🎉</div>
           {finishedMessage && (
-            <p id="finished-message" className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.75rem' }}>
+            <p id="finished-message" className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.6rem' }}>
               {finishedMessage}
             </p>
           )}
-          <div id="finished-score" className="text-5xl font-black" style={{ color: '#16a34a' }}>
+          <div id="finished-score" className="text-4xl sm:text-5xl font-black" style={{ color: '#16a34a' }}>
             {payload.items.length}/{payload.items.length}
           </div>
           <button
             id="finished-replay-button"
             onClick={restartGame}
             style={{ background: '#16a34a' }}
-            className="w-full text-white font-black text-2xl py-5 rounded-2xl shadow-lg active:scale-95 transition-transform"
+            className="w-full text-white font-black text-2xl py-4 rounded-2xl shadow-lg active:scale-95 transition-transform"
           >
             🔄
           </button>
@@ -253,13 +253,13 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.95 }}
             className="absolute top-4 left-1/2 z-50 rounded-2xl px-6 py-4 shadow-xl text-center font-bold"
-            style={{
-              transform: 'translateX(-50%)',
-              background: '#ef4444',
-              color: '#ffffff',
-              fontSize: '1.3rem',
-              maxWidth: '80vw',
-            }}
+              style={{
+                transform: 'translateX(-50%)',
+                background: '#ef4444',
+                color: '#ffffff',
+                fontSize: '1.4rem',
+                maxWidth: '80vw',
+              }}
             dir="auto"
           >
             {wrongMessage}
@@ -286,7 +286,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
               style={{ maxWidth: '320px', width: '100%' }}
             >
               <div style={{ fontSize: '4rem' }}>⭐</div>
-              <div className="text-2xl font-black" style={{ color: '#16a34a' }}>
+              <div className="text-3xl font-black" style={{ color: '#16a34a' }}>
                 Round {roundIndex + 1} done!
               </div>
               <div className="text-gray-500 font-medium">
@@ -296,7 +296,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
                 id="next-round-button"
                 onClick={goToNextRound}
                 style={{ background: '#16a34a' }}
-                className="w-full text-white font-black text-xl py-4 rounded-2xl shadow-lg active:scale-95 transition-transform"
+                className="w-full text-white font-black text-2xl py-4 rounded-2xl shadow-lg active:scale-95 transition-transform"
               >
                 Next Round →
               </button>
@@ -321,7 +321,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
         </div>
         <span
           id="progress-counter"
-          className="text-sm font-black"
+          className="text-base font-black"
           style={{ color: '#15803d' }}
         >
           {totalMatchedCount}/{payload.items.length}
@@ -330,10 +330,10 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
 
       {/* Column headers */}
       <div id="column-headers" className="flex gap-3 mb-2">
-        <p className="flex-1 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">
+        <p className="flex-1 text-center text-sm font-bold text-gray-400 uppercase tracking-wider">
           English
         </p>
-        <p className="flex-1 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">
+        <p className="flex-1 text-center text-sm font-bold text-gray-400 uppercase tracking-wider">
           🌍
         </p>
       </div>
@@ -353,7 +353,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
               className="flex-1 w-full rounded-2xl font-bold shadow-md flex items-center justify-center text-center px-3 transition-colors"
               style={{
                 ...getCardStyle(card),
-                fontSize: 'clamp(0.9rem, 3.5vw, 1.2rem)',
+                fontSize: 'clamp(1rem, 3.8vw, 1.25rem)',
                 minHeight: 0,
               }}
             >
@@ -374,7 +374,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
               className="flex-1 w-full rounded-2xl font-bold shadow-md flex items-center justify-center text-center px-3 transition-colors"
               style={{
                 ...getCardStyle(card),
-                fontSize: 'clamp(0.9rem, 3.5vw, 1.2rem)',
+                fontSize: 'clamp(1rem, 3.8vw, 1.25rem)',
                 minHeight: 0,
               }}
               dir="auto"
@@ -391,7 +391,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
           id="reset-button"
           onClick={restartGame}
           className="rounded-2xl font-black shadow-lg active:scale-95 transition-transform flex items-center gap-2 px-8"
-          style={{ background: '#0284c7', color: '#ffffff', border: 'none', height: '48px', fontSize: '1rem' }}
+          style={{ background: '#0284c7', color: '#ffffff', border: 'none', height: '48px', fontSize: '1.125rem' }}
         >
           ↺ Reset
         </button>
