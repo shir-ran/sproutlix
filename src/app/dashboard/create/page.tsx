@@ -57,7 +57,18 @@ export default function CreateGamePage() {
       })
 
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Something went wrong')
+      if (!response.ok) {
+        // Special handling for the freemium limit error
+        if (data.error === 'free_limit_reached') {
+          setError(
+            `You have reached the limit of ${data.limit} free games. Please go back to your dashboard.`
+          )
+        } else {
+          throw new Error(data.error || 'Something went wrong')
+        }
+        return
+      }
+
       router.push(`/play/${data.gameId}`)
 
     } catch (err: unknown) {

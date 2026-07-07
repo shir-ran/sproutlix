@@ -1,10 +1,28 @@
 'use client'
 
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
   const supabase = createClient()
+  const router = useRouter()
 
+  // Controls whether the form is in sign-in or sign-up mode
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+
+  // Form field values
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+
+  // UI state
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+
+  // ── Google login ──────────────────────────────────────────────
+  // triggers the Google OAuth
+  // popup, and Supabase handles the redirect back via /auth/callback
   async function handleGoogleLogin() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -14,25 +32,65 @@ export default function LoginPage() {
     })
   }
 
+  // ── Email/password submit ─────────────────────────────────────
+  // When the user submits the form we call either:
+  //   signInWithPassword — for existing users
+  //   signUp             — for new users
+  // Both are Supabase Auth methods. On success, Supabase sets a
+  // session cookie in the browser automatically.
+  async function handleEmailSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setIsLoading(true)
+    setError('')
+    setSuccessMessage('')
+
+    if (mode === 'signin') {
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) {
+        setError(error.message)
+      } else {
+        // Session is set — redirect to dashboard
+        router.push('/dashboard')
+      }
+
+    } else {
+      // Sign up — creates a new user in Supabase Auth
+      const { error } = await supabase.auth.signUp({ email, password })
+      if (error) {
+        setError(error.message)
+      } else {
+        // TODO - consider activating mail confirmation later
+        // If email confirmation is OFF, the user is logged in immediately
+        // If it's ON, they get an email first
+        setSuccessMessage('Account created! Redirecting...')
+        setTimeout(() => router.push('/dashboard'), 1500)
+      }
+    }
+
+    setIsLoading(false)
+  }
+
   return (
     <main className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-green-50 to-white px-4">
       <div className="max-w-md w-full text-center space-y-8">
 
-        {/* Logo / Title */}
+        {/* Logo */}
         <div>
-          <h1 className="text-5xl font-bold text-green-600 tracking-tight">
-            🌱 Sproutlix
-          </h1>
+          <h1 className="text-5xl font-bold text-green-600 tracking-tight">🌱 Sproutlix</h1>
           <p className="mt-3 text-gray-500 text-lg">
             Create fun English word games for your kids — in seconds.
           </p>
         </div>
 
-        {/* Login Card */}
-        <div className="bg-white rounded-2xl shadow-lg p-8 space-y-4">
-          <p className="text-gray-700 font-medium">
-            Sign in to start creating games
+        {/* Auth card */}
+        <div className="bg-white rounded-2xl shadow-lg p-8 space-y-5">
+
+          {/* Mode title */}
+          <p className="text-gray-700 font-semibold text-lg">
+            {mode === 'signin' ? 'Sign in to your account' : 'Create a new account'}
           </p>
+
+          {/* Google button */}
           <button
             onClick={handleGoogleLogin}
             className="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 rounded-xl px-6 py-3 text-gray-700 font-medium hover:bg-gray-50 hover:shadow-md transition-all duration-200"
@@ -45,6 +103,83 @@ export default function LoginPage() {
             </svg>
             Continue with Google
           </button>
+
+          {/* Divider */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-px bg-gray-200" />
+            <span className="text-sm text-gray-400">or</span>
+            <div className="flex-1 h-px bg-gray-200" />
+          </div>
+
+          {/* Email/password form */}
+          <form onSubmit={handleEmailSubmit} className="space-y-3">
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="Email address"
+              required
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+            />
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="Password"
+              required
+              minLength={6}
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+            />
+
+            {/* Error message */}
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-sm text-left">
+                {error}
+              </div>
+            )}
+
+            {/* Success message */}
+            {successMessage && (
+              <div className="bg-green-50 border border-green-200 text-green-700 rounded-xl px-4 py-3 text-sm text-left">
+                {successMessage}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white font-semibold py-3 rounded-xl transition-colors"
+            >
+              {isLoading
+                ? 'Please wait...'
+                : mode === 'signin' ? 'Sign In' : 'Create Account'}
+            </button>
+          </form>
+
+          {/* Toggle between sign in and sign up */}
+          <p className="text-sm text-gray-500">
+            {mode === 'signin' ? (
+              <>
+                Don&apos;t have an account?{' '}
+                <button
+                  onClick={() => { setMode('signup'); setError('') }}
+                  className="text-green-600 font-semibold hover:underline"
+                >
+                  Sign up free
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{' '}
+                <button
+                  onClick={() => { setMode('signin'); setError('') }}
+                  className="text-green-600 font-semibold hover:underline"
+                >
+                  Sign in
+                </button>
+              </>
+            )}
+          </p>
         </div>
 
         <p className="text-sm text-gray-400">

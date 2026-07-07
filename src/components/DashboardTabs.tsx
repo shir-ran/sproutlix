@@ -26,6 +26,9 @@ interface Props {
   game_type: string
   myGames: Game[]
   publicGames: Game[]
+  gameCount: number
+  gamesRemaining: number
+  isAtLimit: boolean
 }
 
 const SORT_OPTIONS = [
@@ -39,7 +42,8 @@ const LANGUAGE_OPTIONS = ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish']
 const GAME_TYPE_OPTIONS = [{ value: 'word_scramble', label: 'Word Scramble' }]
 
 export default function DashboardTabs({
-  tab, sort, q, language, game_type, myGames, publicGames
+  tab, sort, q, language, game_type, myGames, publicGames,
+  gameCount, gamesRemaining, isAtLimit
 }: Props) {
   const router = useRouter()
   const pathname = usePathname()
@@ -116,29 +120,87 @@ export default function DashboardTabs({
       {tab === 'my' && (
         <div id="my-games-panel" className="space-y-4">
 
-          {/* Sort controls */}
-          <div id="sort-controls" className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm text-gray-500 font-medium">Sort by:</span>
-            {SORT_OPTIONS.map(option => (
-              <button
-                key={option.value}
-                id={`sort-${option.value}`}
-                onClick={() => {
-                  const params = new URLSearchParams()
-                  params.set('tab', tab)
-                  params.set('sort', option.value)
-                  router.push(`${pathname}?${params.toString()}`)
-                }}
-                className={`text-sm px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                  sort === option.value
-                    ? 'bg-green-600 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            {/* ── Freemium counter ── */}
+            <div
+            id="freemium-counter"
+            className={`rounded-2xl px-5 py-4 flex items-center justify-between ${
+                isAtLimit
+                ? 'bg-red-50 border border-red-200'
+                : gamesRemaining <= 3
+                ? 'bg-yellow-50 border border-yellow-200'
+                : 'bg-green-50 border border-green-200'
+            }`}
+            >
+            <div>
+                <p className={`font-semibold text-sm ${
+                isAtLimit ? 'text-red-700' : gamesRemaining <= 3 ? 'text-yellow-700' : 'text-green-700'
+                }`}>
+                {isAtLimit
+                    ? 'You have reached the free limit'
+                    : `${gamesRemaining} free game${gamesRemaining !== 1 ? 's' : ''} remaining`}
+                </p>
+                <p className="text-xs text-gray-400 mt-0.5">
+                {gameCount}/10 free games used
+                </p>
+            </div>
+
+            {/* Progress bar inside counter */}
+            <div className="w-24 bg-gray-200 rounded-full h-2 ml-4">
+                <div
+                className={`h-2 rounded-full transition-all ${
+                    isAtLimit ? 'bg-red-500' : gamesRemaining <= 3 ? 'bg-yellow-500' : 'bg-green-500'
                 }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+                style={{ width: `${(gameCount / 10) * 100}%` }}
+                />
+            </div>
+            </div>
+
+            {/* ── Upgrade prompt (shown only when at limit) ── */}
+            {isAtLimit && (
+            <div
+                id="upgrade-prompt"
+                className="bg-white rounded-2xl border-2 border-green-200 p-6 text-center space-y-3"
+            >
+                <p className="text-3xl">🚀</p>
+                <p className="font-bold text-gray-800">Want to create more games?</p>
+                <p className="text-sm text-gray-500">
+                You have used all 10 free games. Upgrade to create unlimited games.
+                </p>
+                <button
+                id="upgrade-button"
+                disabled
+                className="w-full bg-green-600 text-white font-semibold py-3 rounded-xl opacity-50 cursor-not-allowed"
+                >
+                Upgrade — Coming Soon
+                </button>
+            </div>
+            )}
+
+            {/* Sort controls - hidden when at limit*/}
+            {!isAtLimit && (
+                <div id="sort-controls" className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm text-gray-500 font-medium">Sort by:</span>
+                    {SORT_OPTIONS.map(option => (
+                    <button
+                        key={option.value}
+                        id={`sort-${option.value}`}
+                        onClick={() => {
+                        const params = new URLSearchParams()
+                        params.set('tab', tab)
+                        params.set('sort', option.value)
+                        router.push(`${pathname}?${params.toString()}`)
+                        }}
+                        className={`text-sm px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                        sort === option.value
+                            ? 'bg-green-600 text-white'
+                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                        {option.label}
+                    </button>
+                    ))}
+                </div>
+            )}
 
           {/* Games grid */}
           {myGames.length > 0 ? (

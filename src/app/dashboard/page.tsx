@@ -4,6 +4,7 @@ import CopyLinkButton from '@/components/CopyLinkButton'
 import DeleteGameButton from '@/components/DeleteGameButton'
 import TogglePublicButton from '@/components/TogglePublicButton'
 import DashboardTabs from '../../components/DashboardTabs'
+import { FREE_GAME_LIMIT } from '@/lib/constants'
 
 export default async function DashboardPage({
   searchParams,
@@ -42,6 +43,10 @@ export default async function DashboardPage({
 
   const { data: myGames } = await myGamesQuery
 
+  const gameCount = myGames?.length ?? 0
+  const gamesRemaining = Math.max(0, FREE_GAME_LIMIT - gameCount)
+  const isAtLimit = gameCount >= FREE_GAME_LIMIT
+
   // ── Public Games query ──
   let publicQuery = supabase
     .from('games')
@@ -78,6 +83,9 @@ export default async function DashboardPage({
         game_type={game_type}
         myGames={myGames || []}
         publicGames={publicGames || []}
+        gameCount={gameCount}
+        gamesRemaining={gamesRemaining}
+        isAtLimit={isAtLimit}
       />
     </div>
   )
