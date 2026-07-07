@@ -78,7 +78,7 @@ export default function DashboardTabs({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="w-full space-y-5">
 
       {/* ── Tab switcher ── */}
       <div id="tab-switcher" className="flex gap-1 bg-gray-100 p-1 rounded-2xl w-fit">
@@ -118,7 +118,7 @@ export default function DashboardTabs({
 
       {/* ── MY GAMES TAB ── */}
       {tab === 'my' && (
-        <div id="my-games-panel" className="space-y-4">
+        <div id="my-games-panel" className="w-full space-y-4">
 
             {/* ── Freemium counter ── */}
             <div
@@ -204,7 +204,7 @@ export default function DashboardTabs({
 
           {/* Games grid */}
           {myGames.length > 0 ? (
-            <div id="my-games-grid" className="grid gap-4 sm:grid-cols-2">
+            <div id="my-games-grid" className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 overflow-hidden">
               {myGames.map(game => (
                 <GameCard
                   key={game.id}
@@ -221,7 +221,7 @@ export default function DashboardTabs({
 
       {/* ── PUBLIC GAMES TAB ── */}
       {tab === 'public' && (
-        <div id="public-games-panel" className="space-y-4">
+        <div id="public-games-panel" className="w-full space-y-4">
 
           {/* Search filters */}
           <div id="search-filters" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
@@ -299,7 +299,7 @@ export default function DashboardTabs({
 
           {/* Public games grid */}
           {publicGames.length > 0 ? (
-            <div id="public-games-grid" className="grid gap-4 sm:grid-cols-2">
+            <div id="public-games-grid" className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 overflow-hidden">
               {publicGames.map(game => (
                 <GameCard
                   key={game.id}
@@ -325,8 +325,7 @@ function GameCard({ game, showControls }: { game: Game; showControls: boolean })
   return (
     <div
       id={`game-card-${game.id}`}
-      className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-3 hover:shadow-md transition-shadow"
-    >
+      className="w-full bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-5 space-y-3 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id={`game-title-${game.id}`} className="font-semibold text-gray-800 truncate">{game.title}</h3>
