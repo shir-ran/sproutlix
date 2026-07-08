@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { generateWordScramble, generateMatchingCards, generateVocabularyQuiz, generateGrammarQuiz } from '@/lib/gemini'
 import { NextResponse } from 'next/server'
-import { FREE_GAME_LIMIT } from '@/lib/constants'
+import { FREE_GAME_LIMIT, PREMIUM_MONTHLY_LIMIT } from '@/lib/constants'
 
 export async function POST(request: Request) {
   try {
@@ -12,37 +12,39 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // ── Freemium gate check ───────────────────────────────────────
-    // Before doing anything expensive (calling Gemini), we count
-    // how many games this user already has in the database.
-    // Supabase's .count() is a lightweight query — it only returns
-    // a number, not the actual game data, so it's very fast.
-    const { count, error: countError } = await supabase
-      .from('games')
-      .select('*', { count: 'exact', head: true })
-      // head: true means "don't return rows, just the count"
-      .eq('user_id', user.id)
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('plan, games_created_total, games_created_this_month, monthly_reset_at')
+      .eq('id', user.id)
+      .single();
 
-    if (countError) {
-      console.error('Count error:', countError)
-      return NextResponse.json({ error: 'Failed to check game limit' }, { status: 500 })
-    }
+    const plan = profile?.plan ?? 'free';
+    
 
-    // If the user has reached or exceeded the limit, block the request
-    if ((count ?? 0) >= FREE_GAME_LIMIT) {
-      return NextResponse.json(
-        {
-          error: 'free_limit_reached',
-          // We send the limit and current count so the frontend
-          // can show a specific, helpful message to the user
-          limit: FREE_GAME_LIMIT,
-          count: count,
-        },
-        { status: 403 }
-        // 403 = Forbidden (as opposed to 401 = Unauthorized)
-        // The user IS authenticated, they just don't have permission
-        // to do this particular action under the free plan
-      )
+    if (plan === 'free') {
+      const total = profile?.games_created_total ?? 0;
+      if (total >= FREE_GAME_LIMIT) {
+        return NextResponse.json(
+          { error: 'free_limit_reached', limit: FREE_GAME_LIMIT, count: total },
+          { status: 403 }
+        );
+      }
+    } else if (plan === 'premium') {
+      // Check if monthly window has expired → reset counter
+      const needsReset =
+        !profile?.monthly_reset_at || new Date() > new Date(profile.monthly_reset_at);
+
+      if (needsReset) {
+        // Reset will be applied in the upsert after game creation
+      } else {
+        const monthCount = profile?.games_created_this_month ?? 0;
+        if (monthCount >= PREMIUM_MONTHLY_LIMIT) {
+          return NextResponse.json(
+            { error: 'premium_limit_reached', limit: PREMIUM_MONTHLY_LIMIT, count: monthCount },
+            { status: 403 }
+          );
+        }
+      }
     }
 
     const {
@@ -93,10 +95,38 @@ export async function POST(request: Request) {
 
     if (error) throw new Error(`Database error: ${error.message}`)
 
+    const nextTotal = (profile?.games_created_total ?? 0) + 1;
+    const needsReset =
+      plan === 'premium' &&
+      (!profile?.monthly_reset_at || new Date() > new Date(profile.monthly_reset_at));
+
+    const nextMonthCount = needsReset
+      ? 1
+      : (profile?.games_created_this_month ?? 0) + 1;
+
+    const nextResetAt = needsReset || !profile?.monthly_reset_at
+      ? new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString()
+      : profile.monthly_reset_at;
+
+    await supabase.from('profiles').upsert(
+      {
+        id: user.id,
+        plan,
+        games_created_total: nextTotal,
+        games_created_this_month: nextMonthCount,
+        monthly_reset_at: plan === 'premium' ? nextResetAt : null,
+      },
+      { onConflict: 'id' }
+    );
+
+    const remaining = plan === 'premium'
+      ? PREMIUM_MONTHLY_LIMIT - nextMonthCount
+      : FREE_GAME_LIMIT - nextTotal
+
     return NextResponse.json({
       gameId: game.id,
       // Return remaining games so the frontend can update the counter
-      remaining: FREE_GAME_LIMIT - ((count ?? 0) + 1),
+      remaining,
     })
 
   } catch (error) {

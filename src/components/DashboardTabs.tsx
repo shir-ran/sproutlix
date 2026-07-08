@@ -6,6 +6,7 @@ import Link from 'next/link'
 import CopyLinkButton from './CopyLinkButton'
 import DeleteGameButton from './DeleteGameButton'
 import TogglePublicButton from './TogglePublicButton'
+import EditGameButton from './EditGameButton';
 
 interface Game {
   id: string
@@ -355,6 +356,7 @@ function GameCard({ game, showControls }: { game: Game; showControls: boolean })
         >
           Play
         </Link>
+        <EditGameButton gameId={game.id} />
         <CopyLinkButton gameId={game.id} />
         {showControls && (
           <>
