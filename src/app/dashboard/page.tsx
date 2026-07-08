@@ -6,10 +6,12 @@ import TogglePublicButton from '@/components/TogglePublicButton'
 import DashboardTabs from '../../components/DashboardTabs'
 import { FREE_GAME_LIMIT } from '@/lib/constants'
 
+const PAGE_SIZE = 12
+
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; sort?: string; q?: string; language?: string; game_type?: string }>
+  searchParams: Promise<{ tab?: string; sort?: string; q?: string; language?: string; game_type?: string; page?: string }>
 }) {
   const params = await searchParams
   const tab = params.tab ?? 'my'
@@ -17,6 +19,9 @@ export default async function DashboardPage({
   const q = params.q ?? ''
   const language = params.language ?? ''
   const game_type = params.game_type ?? ''
+  const page = Math.max(1, Number(params.page ?? '1') || 1)
+  const start = (page - 1) * PAGE_SIZE
+  const end = start + PAGE_SIZE - 1
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -24,7 +29,7 @@ export default async function DashboardPage({
   // ── My Games query ──
   let myGamesQuery = supabase
     .from('games')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('user_id', user!.id)
 
   switch (sort) {
@@ -41,16 +46,17 @@ export default async function DashboardPage({
       myGamesQuery = myGamesQuery.order('created_at', { ascending: false })
   }
 
-  const { data: myGames } = await myGamesQuery
+  const { data: myGames, count: myGamesCount } = await myGamesQuery.range(start, end)
 
-  const gameCount = myGames?.length ?? 0
+  const gameCount = myGamesCount ?? 0
   const gamesRemaining = Math.max(0, FREE_GAME_LIMIT - gameCount)
   const isAtLimit = gameCount >= FREE_GAME_LIMIT
+  const hasMoreMyGames = gameCount > page * PAGE_SIZE
 
   // ── Public Games query ──
   let publicQuery = supabase
     .from('games')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('is_public', true)
     .order('created_at', { ascending: false })
 
@@ -58,7 +64,8 @@ export default async function DashboardPage({
   if (language) publicQuery = publicQuery.eq('translation_language', language)
   if (game_type) publicQuery = publicQuery.eq('game_type', game_type)
 
-  const { data: publicGames, error: publicError } = await publicQuery
+  const { data: publicGames, count: publicGamesCount } = await publicQuery.range(start, end)
+  const hasMorePublicGames = (publicGamesCount ?? 0) > page * PAGE_SIZE
 
   return (
     <div className="space-y-6">
@@ -86,6 +93,9 @@ export default async function DashboardPage({
         gameCount={gameCount}
         gamesRemaining={gamesRemaining}
         isAtLimit={isAtLimit}
+        page={page}
+        hasMoreMyGames={hasMoreMyGames}
+        hasMorePublicGames={hasMorePublicGames}
       />
     </div>
   )

@@ -30,6 +30,9 @@ interface Props {
   gameCount: number
   gamesRemaining: number
   isAtLimit: boolean
+  page: number
+  hasMoreMyGames: boolean
+  hasMorePublicGames: boolean
 }
 
 const SORT_OPTIONS = [
@@ -44,7 +47,7 @@ const GAME_TYPE_OPTIONS = [{ value: 'word_scramble', label: 'Word Scramble' }]
 
 export default function DashboardTabs({
   tab, sort, q, language, game_type, myGames, publicGames,
-  gameCount, gamesRemaining, isAtLimit
+  gameCount, gamesRemaining, isAtLimit, page, hasMoreMyGames, hasMorePublicGames
 }: Props) {
   const router = useRouter()
   const pathname = usePathname()
@@ -52,26 +55,21 @@ export default function DashboardTabs({
   const [searchInput, setSearchInput] = useState(q)
   const [selectedLanguage, setSelectedLanguage] = useState(language)
   const [selectedType, setSelectedType] = useState(game_type)
+  const currentPage = Number(page) || 1
 
-  function updateParams(updates: Record<string, string>) {
-    const current = new URLSearchParams()
-    current.set('tab', tab)
-    current.set('sort', sort)
-    current.set('q', q)
-    current.set('language', language)
-    current.set('game_type', game_type)
-    Object.entries(updates).forEach(([key, value]) => current.set(key, value))
-    router.push(`${pathname}?${current.toString()}`)
+  function buildUrl(overrides: Record<string, string>, nextPage = 1) {
+    const params = new URLSearchParams()
+    params.set('tab', overrides.tab ?? tab)
+    params.set('sort', overrides.sort ?? sort)
+    params.set('q', overrides.q ?? q)
+    params.set('language', overrides.language ?? language)
+    params.set('game_type', overrides.game_type ?? game_type)
+    params.set('page', String(overrides.page ?? nextPage))
+    return `${pathname}?${params.toString()}`
   }
 
   function handleSearch() {
-    const params = new URLSearchParams()
-    params.set('tab', 'public')
-    params.set('sort', sort)
-    params.set('q', searchInput)
-    params.set('language', selectedLanguage)
-    params.set('game_type', selectedType)
-    router.push(`${pathname}?${params.toString()}`)
+    router.push(buildUrl({ tab: 'public', q: searchInput, language: selectedLanguage, game_type: selectedType }, 1))
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -86,10 +84,7 @@ export default function DashboardTabs({
         <button
           id="tab-my-games"
           onClick={() => {
-            const params = new URLSearchParams()
-            params.set('tab', 'my')
-            params.set('sort', sort)
-            router.push(`${pathname}?${params.toString()}`)
+            router.push(buildUrl({ tab: 'my' }, 1))
           }}
           className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === 'my'
@@ -102,10 +97,7 @@ export default function DashboardTabs({
         <button
           id="tab-public-games"
           onClick={() => {
-            const params = new URLSearchParams()
-            params.set('tab', 'public')
-            params.set('sort', sort)
-            router.push(`${pathname}?${params.toString()}`)
+            router.push(buildUrl({ tab: 'public' }, 1))
           }}
           className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === 'public'
@@ -186,10 +178,7 @@ export default function DashboardTabs({
                         key={option.value}
                         id={`sort-${option.value}`}
                         onClick={() => {
-                        const params = new URLSearchParams()
-                        params.set('tab', tab)
-                        params.set('sort', option.value)
-                        router.push(`${pathname}?${params.toString()}`)
+                        router.push(buildUrl({ sort: option.value }, 1))
                         }}
                         className={`text-sm px-3 py-1.5 rounded-lg font-medium transition-colors ${
                         sort === option.value
@@ -205,15 +194,28 @@ export default function DashboardTabs({
 
           {/* Games grid */}
           {myGames.length > 0 ? (
-            <div id="my-games-grid" className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 overflow-hidden">
-              {myGames.map(game => (
-                <GameCard
-                  key={game.id}
-                  game={game}
-                  showControls
-                />
-              ))}
-            </div>
+            <>
+              <div id="my-games-grid" className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 overflow-hidden">
+                {myGames.map(game => (
+                  <GameCard
+                    key={game.id}
+                    game={game}
+                    showControls
+                  />
+                ))}
+              </div>
+              {hasMoreMyGames && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() => router.push(buildUrl({}, currentPage + 1))}
+                    className="rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition-colors hover:bg-green-100"
+                  >
+                    Load more
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <EmptyState />
           )}
@@ -252,13 +254,7 @@ export default function DashboardTabs({
                     setSearchInput('')
                     setSelectedLanguage('')
                     setSelectedType('')
-                    const params = new URLSearchParams()
-                    params.set('tab', 'public')
-                    params.set('sort', sort)
-                    params.set('q', '')
-                    params.set('language', '')
-                    params.set('game_type', '')
-                    router.push(`${pathname}?${params.toString()}`)
+                    router.push(buildUrl({ tab: 'public', q: '', language: '', game_type: '' }, 1))
                   }}
                   className="bg-red-50 hover:bg-red-100 text-red-600 font-medium px-3 py-2.5 rounded-xl text-sm transition-colors border border-red-200"
                 >
@@ -300,15 +296,28 @@ export default function DashboardTabs({
 
           {/* Public games grid */}
           {publicGames.length > 0 ? (
-            <div id="public-games-grid" className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 overflow-hidden">
-              {publicGames.map(game => (
-                <GameCard
-                  key={game.id}
-                  game={game}
-                  showControls={false}
-                />
-              ))}
-            </div>
+            <>
+              <div id="public-games-grid" className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 overflow-hidden">
+                {publicGames.map(game => (
+                  <GameCard
+                    key={game.id}
+                    game={game}
+                    showControls={false}
+                  />
+                ))}
+              </div>
+              {hasMorePublicGames && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() => router.push(buildUrl({}, currentPage + 1))}
+                    className="rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition-colors hover:bg-green-100"
+                  >
+                    Load more
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <div id="no-public-games" className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-200">
               <p className="text-4xl mb-3">🔍</p>
