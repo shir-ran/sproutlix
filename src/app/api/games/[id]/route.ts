@@ -3,9 +3,10 @@ import { NextResponse } from 'next/server';
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const supabase = await createClient();
+  const { id } = await params;
 
   // 1. Auth check — only the game owner can edit
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -27,7 +28,7 @@ export async function PATCH(
       finished_message: finishedMessage || null,
       payload,
     })
-    .eq('id', params.id)
+    .eq('id', id)
     .eq('user_id', user.id); // extra safety check on top of RLS
 
   if (updateError) {
