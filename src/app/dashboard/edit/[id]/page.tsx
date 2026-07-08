@@ -5,9 +5,10 @@ import EditGameForm from '../../../../components/EditGameForm';
 export default async function EditGamePage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
   const supabase = await createClient();
+  const { id } = await params;
 
   // Auth check
   const { data: { user } } = await supabase.auth.getUser();
@@ -17,16 +18,9 @@ export default async function EditGamePage({
   const { data: game, error } = await supabase
     .from('games')
     .select('*')
-    .eq('id', params.id)
+    .eq('id', id)
     .eq('user_id', user.id)
     .single();
-
-  console.log('EDIT PAGE DEBUG', {
-    userId: user.id,
-    gameId: params.id,
-    game,
-    error,
-  });
 
   if (error || !game) notFound();
 
