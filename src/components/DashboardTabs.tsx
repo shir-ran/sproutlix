@@ -356,10 +356,10 @@ function GameCard({ game, showControls }: { game: Game; showControls: boolean })
         >
           Play
         </Link>
-        <EditGameButton gameId={game.id} />
         <CopyLinkButton gameId={game.id} />
         {showControls && (
           <>
+            <EditGameButton gameId={game.id} />
             <TogglePublicButton gameId={game.id} isPublic={game.is_public} />
             <DeleteGameButton gameId={game.id} />
           </>
