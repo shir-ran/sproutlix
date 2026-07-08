@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import CelebrationGif from '@/components/CelebrationGif';
+
 
 interface QuizItem {
   id: number
@@ -122,7 +124,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
         style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
       >
         <div className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-6 w-full max-w-xs mx-4">
-          <div style={{ fontSize: '5rem', lineHeight: '1.2' }}>🎉</div>
+          <div style={{ fontSize: '5rem', lineHeight: '1.2' }}><CelebrationGif /> </div>
           {finishedMessage && (
             <p className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.75rem' }}>
               {finishedMessage}

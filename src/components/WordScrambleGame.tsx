@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import CelebrationGif from '@/components/CelebrationGif';
+
 
 interface GameItem {
   id: number
@@ -111,7 +113,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
         style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
       >
         <div id="finished-card" className="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center space-y-6 w-full max-w-xs mx-4">
-          <div id="finished-emoji" style={{ fontSize: '5rem', lineHeight: '2' }}>🎉</div>
+          <div id="finished-emoji" style={{ fontSize: '5rem', lineHeight: '2' }}><CelebrationGif /></div>
           {finishedMessage && (
             <p id="finished-message" className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.75rem' }}>
               {finishedMessage}

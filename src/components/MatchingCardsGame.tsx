@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import CelebrationGif from '@/components/CelebrationGif';
+
 
 interface MatchItem {
   id: number
@@ -214,7 +216,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
         style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
       >
         <div id="finished-card" className="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center space-y-4 w-full max-w-xs mx-4">
-          <div id="finished-emoji" style={{ fontSize: '4.5rem', lineHeight: '1.1' }}>🎉</div>
+          <div id="finished-emoji" style={{ fontSize: '4.5rem', lineHeight: '1.1' }}> <CelebrationGif /> </div>
           {finishedMessage && (
             <p id="finished-message" className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.6rem' }}>
               {finishedMessage}
