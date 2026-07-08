@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect, notFound } from 'next/navigation';
-import EditGameForm from '../../../components/EditGameForm';
+import EditGameForm from '../../../../components/EditGameForm';
 
 export default async function EditGamePage({
   params,
