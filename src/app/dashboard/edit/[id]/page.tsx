@@ -21,6 +21,13 @@ export default async function EditGamePage({
     .eq('user_id', user.id)
     .single();
 
+  console.log('EDIT PAGE DEBUG', {
+    userId: user.id,
+    gameId: params.id,
+    game,
+    error,
+  });
+
   if (error || !game) notFound();
 
   return (
