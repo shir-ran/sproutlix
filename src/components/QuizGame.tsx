@@ -145,12 +145,17 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
     )
   }
 
-  // ── Main game ─────────────────────────────────────────────────
+    // ── Main game ─────────────────────────────────────────────────
   return (
     <div
       id="game-screen"
-      className="min-h-screen flex flex-col px-4 py-6 max-w-lg mx-auto"
-      style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
+      className="flex flex-col px-4 py-6 max-w-lg mx-auto"
+      style={{
+        height: '100vh',
+        overflow: 'hidden',
+        background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)',
+        boxSizing: 'border-box',
+      }}
     >
 
       {/* Wrong toast */}
@@ -176,8 +181,8 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
         )}
       </AnimatePresence>
 
-      {/* Progress bar */}
-      <div id="progress-bar-container" className="flex items-center gap-3 mb-6">
+      {/* Progress bar — fixed at top */}
+      <div id="progress-bar-container" className="flex items-center gap-3 mb-4 flex-shrink-0">
         <div
           id="progress-bar-track"
           className="flex-1 rounded-full h-3"
@@ -196,99 +201,105 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
         </span>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentIndex}
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -40 }}
-          className="flex flex-col gap-4 flex-1"
-        >
-
-          {/* Question card */}
-          <div
-            id="question-card"
-            className="bg-white rounded-3xl shadow-lg p-6 text-center"
-            style={{ border: '3px solid #e2e8f0' }}
+      {/* Scrollable middle — grows to fill remaining height */}
+      <div
+        id="game-content"
+        className="flex flex-col gap-4 flex-1 overflow-y-auto"
+        style={{ minHeight: 0 }}
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentIndex}
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -40 }}
+            className="flex flex-col gap-4"
           >
-            <p
-              id="question-text"
-              className="font-black text-gray-800"
-              style={{ fontSize: 'clamp(1.3rem, 5vw, 2rem)' }}
-              dir="auto"
+
+            {/* Question card */}
+            <div
+              id="question-card"
+              className="bg-white rounded-3xl shadow-lg p-6 text-center flex-shrink-0"
+              style={{ border: '3px solid #e2e8f0' }}
             >
-              {currentItem.question}
-            </p>
-          </div>
-
-          {/* Options grid */}
-          <div id="options-grid" className="grid grid-cols-2 gap-3">
-            {currentOptions.map((option, i) => (
-              <motion.button
-                key={`${currentIndex}-${i}`}
-                id={`option-${i}`}
-                onClick={() => handleSelect(option)}
-                disabled={!!result}
-                whileTap={result ? {} : { scale: 0.96 }}
-                className="rounded-2xl px-4 py-5 font-bold shadow-md text-center transition-colors"
-                style={{
-                  ...getOptionStyle(option),
-                  fontSize: 'clamp(0.9rem, 3vw, 1.15rem)',
-                  minHeight: '72px',
-                }}
+              <p
+                id="question-text"
+                className="font-black text-gray-800"
+                style={{ fontSize: 'clamp(1.3rem, 5vw, 2rem)' }}
                 dir="auto"
               >
-                {option}
-              </motion.button>
-            ))}
-          </div>
+                {currentItem.question}
+              </p>
+            </div>
 
-          {/* Explanation (grammar mode only, shown on wrong answer) */}
-          <AnimatePresence>
-            {result && currentItem.explanation && (
-              <motion.div
-                id="explanation-box"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="rounded-2xl px-5 py-4 text-center font-medium"
-                style={{
-                  background: '#fefce8',
-                  border: '2px solid #fde047',
-                  color: '#854d0e',
-                  fontSize: '1rem',
-                }}
-                dir="auto"
-              >
-                💡 {currentItem.explanation}
-              </motion.div>
-            )}
-          </AnimatePresence>
+            {/* Options grid */}
+            <div id="options-grid" className="grid grid-cols-2 gap-3 flex-shrink-0">
+              {currentOptions.map((option, i) => (
+                <motion.button
+                  key={`${currentIndex}-${i}`}
+                  id={`option-${i}`}
+                  onClick={() => handleSelect(option)}
+                  disabled={!!result}
+                  whileTap={result ? {} : { scale: 0.96 }}
+                  className="rounded-2xl px-4 py-5 font-bold shadow-md text-center transition-colors"
+                  style={{
+                    ...getOptionStyle(option),
+                    fontSize: 'clamp(0.9rem, 3vw, 1.15rem)',
+                    minHeight: '72px',
+                  }}
+                  dir="auto"
+                >
+                  {option}
+                </motion.button>
+              ))}
+            </div>
 
-          {/* Next button */}
-          <AnimatePresence>
-            {result && (
-              <motion.button
-                id="next-button"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                onClick={handleNext}
-                className="w-full rounded-2xl font-black text-white shadow-lg active:scale-95 transition-transform flex items-center justify-center"
-                style={{
-                  background: result === 'correct' ? '#16a34a' : '#0284c7',
-                  height: '64px',
-                  fontSize: '2rem',
-                  border: 'none',
-                }}
-              >
-                {currentIndex + 1 >= payload.items.length ? '🏆' : '→'}
-              </motion.button>
-            )}
-          </AnimatePresence>
+            {/* Explanation */}
+            <AnimatePresence>
+              {result && currentItem.explanation && (
+                <motion.div
+                  id="explanation-box"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="rounded-2xl px-5 py-4 text-center font-medium flex-shrink-0"
+                  style={{
+                    background: '#fefce8',
+                    border: '2px solid #fde047',
+                    color: '#854d0e',
+                    fontSize: '1rem',
+                  }}
+                  dir="auto"
+                >
+                  💡 {currentItem.explanation}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-        </motion.div>
-      </AnimatePresence>
+            {/* Next button */}
+            <AnimatePresence>
+              {result && (
+                <motion.button
+                  id="next-button"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  onClick={handleNext}
+                  className="w-full rounded-2xl font-black text-white shadow-lg active:scale-95 transition-transform flex items-center justify-center flex-shrink-0"
+                  style={{
+                    background: result === 'correct' ? '#16a34a' : '#0284c7',
+                    height: '64px',
+                    fontSize: '2rem',
+                    border: 'none',
+                  }}
+                >
+                  {currentIndex + 1 >= payload.items.length ? '🏆' : '→'}
+                </motion.button>
+              )}
+            </AnimatePresence>
+
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </div>
-  )
-}
+  )}
