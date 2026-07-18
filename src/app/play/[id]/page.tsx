@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import WordScrambleGame from '@/components/WordScrambleGame'
 import MatchingCardsGame from '@/components/MatchingCardsGame'
 import QuizGame from '@/components/QuizGame'
+import FillBlankGame from '@/components/FillBlankGame'
 
 interface PlayPageProps {
   params: Promise<{ id: string }>
@@ -47,6 +48,13 @@ export default async function PlayPage({ params }: PlayPageProps) {
             wrongMessage={game.wrong_message}
             finishedMessage={game.finished_message}
           />
+        ): game.game_type === 'fill_blank' ? (
+          <FillBlankGame
+            payload={game.payload}
+            instructions={game.instructions}
+            wrongMessage={game.wrong_message}
+            finishedMessage={game.finished_message}
+          />
         ) : (
           <WordScrambleGame
             payload={game.payload}
@@ -54,7 +62,7 @@ export default async function PlayPage({ params }: PlayPageProps) {
             wrongMessage={game.wrong_message}
             finishedMessage={game.finished_message}
           />
-        )}
+        )  }
       </div>
     </main>
   )

@@ -43,7 +43,12 @@ const SORT_OPTIONS = [
 ]
 
 const LANGUAGE_OPTIONS = ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish']
-const GAME_TYPE_OPTIONS = [{ value: 'word_scramble', label: 'Word Scramble' }]
+const GAME_TYPE_OPTIONS = [
+  { value: 'word_scramble', label: 'Word Scramble' },
+  { value: 'matching_cards', label: 'Matching Cards' },
+  { value: 'quiz', label: 'Quiz' },
+  { value: 'fill_blank', label: 'Complete the Missing Word' }
+]
 
 export default function DashboardTabs({
   tab, sort, q, language, game_type, myGames, publicGames,

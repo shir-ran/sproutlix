@@ -267,3 +267,44 @@ async function callGemini(prompt: string) {
     throw new Error('Gemini returned invalid JSON')
   }
 }
+
+export async function generateFillBlank(
+  sentences: { sentence: string; correct_answer: string }[],
+  translationLanguage: string
+) {
+  const prompt = `
+You are an expert ESL (English as a Second Language) pedagogical assistant. Your task is to generate an interactive fill in the blank game for a child practicing English.
+You are helping create a language learning game for children. 
+
+The parent has written these sentences with a missing word marked as ___:
+${sentences.map((s, i) => `${i + 1}. Sentence: "${s.sentence}" | Correct answer: "${s.correct_answer}"`).join('\n')}
+Correct answer must be 100% grammatically correct, If parent had provided wrong correct answers, you must correct them.
+
+For each sentence, generate exactly 3 wrong answer options that:
+- Are plausible but clearly incorrect in context
+- Are the same part of speech as the correct answer
+- Are appropriate for children
+
+If the sentences list is less than 12 sentences, generate more sentences that are of a similar subject and the same vocabulary level to complete the list to 12 sentences.
+
+Return a JSON array with this exact structure:
+[
+  {
+    "id": 1,
+    "sentence": "My sister always ___ pink clothes.",
+    "correct_answer": "wears",
+    "wrong_answers": ["wear", "is wearing", "don't wear"],
+    "explanation": "string (explanation in ${translationLanguage} why the correct answer is right)"
+  }
+]
+
+Return ONLY the JSON array, no markdown, no explanation.
+`;
+
+  const raw = await callGemini(prompt);
+  return {
+    game_type: 'fill_blank',
+    translation_language: translationLanguage,
+    items: raw,
+  };
+}

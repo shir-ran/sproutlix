@@ -26,6 +26,10 @@ export default function CreateGamePage() {
   const [sampleQA, setSampleQA] = useState('')
   const [questionCount, setQuestionCount] = useState(8)
 
+  // Fill in the blank specific
+  const [sentencesRaw, setSentencesRaw] = useState('');
+
+
   async function handleGenerate() {
     if (!title.trim()) { setError('Please add a title.'); return }
     if (gameType !== 'quiz' || quizMode === 'vocabulary') {
@@ -34,9 +38,28 @@ export default function CreateGamePage() {
     if (gameType === 'quiz' && quizMode === 'grammar') {
       if (!sampleQA.trim()) { setError('Please enter at least 2 sample questions and answers.'); return }
     }
+    if (gameType === 'fill_blank') {
+      if (!sentencesRaw.trim()) { setError('Please enter at least 3 sentences.'); return }
+    }
 
     setIsLoading(true)
     setError('')
+
+    var sentences: Array<{ sentence: string; correct_answer: string }> = [];
+
+    if (gameType === 'fill_blank') {
+      sentences = sentencesRaw
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line.includes(' - '))
+      .map(line => {
+        const dashIndex = line.lastIndexOf(' - ');
+        return {
+          sentence: line.slice(0, dashIndex).trim(),
+          correct_answer: line.slice(dashIndex + 3).trim(),
+        };
+      });
+    } 
 
     try {
       const response = await fetch('/api/generate', {
@@ -53,6 +76,7 @@ export default function CreateGamePage() {
           quizMode,
           sampleQA,
           questionCount,
+          sentences,
         }),
       })
 
@@ -109,6 +133,7 @@ export default function CreateGamePage() {
               { value: 'word_scramble', emoji: '🔤', label: 'Word Scramble', desc: 'Unscramble letters' },
               { value: 'matching_cards', emoji: '🃏', label: 'Matching Cards', desc: 'Match pairs' },
               { value: 'quiz', emoji: '❓', label: 'Quiz', desc: 'Multiple choice' },
+              { value: 'fill_blank', emoji: '📝', label: 'Fill in the Blank', desc: 'Complete sentences' },
             ].map(type => (
               <button
                 key={type.value}
@@ -241,6 +266,26 @@ export default function CreateGamePage() {
           </>
         )}
 
+        {/* ── Fill the Blank sentences ── */}
+        {gameType === 'fill_blank' && (
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">
+              Sentences
+            </label>
+            <p className="text-xs text-gray-400">
+              One sentence per line. Use ___ for the blank and separate the correct answer with a dash.
+            </p>
+            <textarea
+              value={sentencesRaw}
+              onChange={e => setSentencesRaw(e.target.value)}
+              placeholder={`The cat sat ___ the mat. - on\nShe ___ to school every day. - walks\nThe book is ___ the table. - under`}
+              rows={6}
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none text-sm"
+            />
+          </div>
+        )}
+        
+
         {/* Instructions */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">
@@ -313,3 +358,4 @@ export default function CreateGamePage() {
     </div>
   )
 }
+

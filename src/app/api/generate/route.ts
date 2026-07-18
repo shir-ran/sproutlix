@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { generateWordScramble, generateMatchingCards, generateVocabularyQuiz, generateGrammarQuiz } from '@/lib/gemini'
+import { generateWordScramble, generateMatchingCards, generateVocabularyQuiz, generateGrammarQuiz, generateFillBlank } from '@/lib/gemini'
 import { NextResponse } from 'next/server'
 import { FREE_GAME_LIMIT, PREMIUM_MONTHLY_LIMIT } from '@/lib/constants'
 
@@ -58,6 +58,7 @@ export async function POST(request: Request) {
       quizMode,
       sampleQA,
       questionCount,
+      sentences,
     } = await request.json()
 
     if (!title) {
@@ -72,6 +73,8 @@ export async function POST(request: Request) {
       payload = await generateGrammarQuiz(title, sampleQA, questionCount, translationLanguage)
     } else if (gameType === 'quiz' && quizMode === 'vocabulary') {
       payload = await generateVocabularyQuiz(title, wordList, translationLanguage)
+    } else if (gameType === 'fill_blank') {
+      payload = await generateFillBlank(sentences, translationLanguage)
     } else {
       payload = await generateWordScramble(wordList, translationLanguage)
     }
