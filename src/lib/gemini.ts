@@ -269,16 +269,19 @@ async function callGemini(prompt: string) {
 }
 
 export async function generateFillBlank(
+  title: string,
   sentences: { sentence: string; correct_answer: string }[],
   translationLanguage: string
 ) {
   const prompt = `
 You are an expert ESL (English as a Second Language) pedagogical assistant. Your task is to generate an interactive fill in the blank game for a child practicing English.
-You are helping create a language learning game for children. 
+You are helping create a language learning game for children.
+
+Game Title: ${title}
 
 The parent has written these sentences with a missing word marked as ___:
 ${sentences.map((s, i) => `${i + 1}. Sentence: "${s.sentence}" | Correct answer: "${s.correct_answer}"`).join('\n')}
-Correct answer must be 100% grammatically correct, If parent had provided wrong correct answers, you must correct them.
+Correct answer must be 100% grammatically correct. If parent had provided wrong correct answers, you must correct them.
 
 For each sentence, generate exactly 3 wrong answer options that:
 - Are plausible but clearly incorrect in context
@@ -287,24 +290,27 @@ For each sentence, generate exactly 3 wrong answer options that:
 
 If the sentences list is less than 12 sentences, generate more sentences that are of a similar subject and the same vocabulary level to complete the list to 12 sentences.
 
-Return a JSON array with this exact structure:
-[
-  {
-    "id": 1,
-    "sentence": "My sister always ___ pink clothes.",
-    "correct_answer": "wears",
-    "wrong_answers": ["wear", "is wearing", "don't wear"],
-    "explanation": "string (explanation in ${translationLanguage} why the correct answer is right)"
-  }
-]
+Return ONLY a valid JSON object with no markdown, no code blocks — just raw JSON:
+{
+  "game_type": "fill_blank",
+  "subject": "[Vocabulary or Grammar, based on the sentences]: [topic based on the sentences and title]",
+  "items": [
+    {
+      "id": 1,
+      "sentence": "My sister always ___ pink clothes.",
+      "correct_answer": "wears",
+      "wrong_answers": ["wear", "is wearing", "don't wear"],
+      "explanation": "string (explanation in ${translationLanguage} why the correct answer is right)"
+    }
+  ]
+}
 
-Return ONLY the JSON array, no markdown, no explanation.
+Rules:
+- Each item must have a unique id starting from 1
+- wrong_answers must have exactly 3 items
+- explanation must be in ${translationLanguage}
+- Return ONLY the JSON object, nothing else
 `;
 
-  const raw = await callGemini(prompt);
-  return {
-    game_type: 'fill_blank',
-    translation_language: translationLanguage,
-    items: raw,
-  };
+  return await callGemini(prompt);
 }

@@ -29,10 +29,12 @@ export default function CreateGamePage() {
   // Fill in the blank specific
   const [sentencesRaw, setSentencesRaw] = useState('');
 
+  // Derived state
+  const showWordList = gameType !== 'fill_blank' && !(gameType === 'quiz' && quizMode === 'grammar')
 
   async function handleGenerate() {
     if (!title.trim()) { setError('Please add a title.'); return }
-    if (gameType !== 'quiz' || quizMode === 'vocabulary') {
+    if (showWordList) {
       if (!wordList.trim()) { setError('Please enter a word list.'); return }
     }
     if (gameType === 'quiz' && quizMode === 'grammar') {
@@ -204,7 +206,7 @@ export default function CreateGamePage() {
         )}
 
         {/* ── Word list (word scramble, matching cards, vocabulary quiz) ── */}
-        {(gameType !== 'quiz' || quizMode === 'vocabulary') && (
+        {showWordList && (
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">Word List</label>
             <p className="text-xs text-gray-400">One word or phrase per line</p>

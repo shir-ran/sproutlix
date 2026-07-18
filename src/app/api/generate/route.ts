@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     } else if (gameType === 'quiz' && quizMode === 'vocabulary') {
       payload = await generateVocabularyQuiz(title, wordList, translationLanguage)
     } else if (gameType === 'fill_blank') {
-      payload = await generateFillBlank(sentences, translationLanguage)
+      payload = await generateFillBlank(title, sentences, translationLanguage)
     } else {
       payload = await generateWordScramble(wordList, translationLanguage)
     }
