@@ -76,15 +76,15 @@ export default async function DashboardPage({
         <div className="flex items-center gap-2">
           <Link
             href="/dashboard/bulk-create"
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-xl transition-colors duration-200"
+            className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-xl transition-colors duration-200"
           >
-            📚 Bulk Create
+            Import list
           </Link>
           <Link
             href="/dashboard/create"
-            className="bg-green-600 hover:bg-green-700 text-white font-medium px-5 py-2.5 rounded-xl transition-colors duration-200"
+            className="bg-green-600 hover:bg-green-700 text-white font-medium px-4 py-2.5 rounded-xl transition-colors duration-200"
           >
-            + New Game
+            New Game
           </Link>
         </div>
       </div>
