@@ -73,12 +73,20 @@ export default async function DashboardPage({
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-800">Games</h2>
-        <Link
-          href="/dashboard/create"
-          className="bg-green-600 hover:bg-green-700 text-white font-medium px-5 py-2.5 rounded-xl transition-colors duration-200"
-        >
-          + New Game
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/dashboard/bulk-create"
+            className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-xl transition-colors duration-200"
+          >
+            📚 Bulk Create
+          </Link>
+          <Link
+            href="/dashboard/create"
+            className="bg-green-600 hover:bg-green-700 text-white font-medium px-5 py-2.5 rounded-xl transition-colors duration-200"
+          >
+            + New Game
+          </Link>
+        </div>
       </div>
 
       {/* Tabs + content */}
