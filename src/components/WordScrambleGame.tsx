@@ -2,7 +2,10 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import CelebrationGif from '@/components/CelebrationGif';
+import GameHeader from '@/components/GameHeader'
+import ProgressBar from '@/components/ProgressBar'
+import InstructionsScreen from '@/components/InstructionsScreen'
+import FinishedScreen from '@/components/FinishedScreen'
 
 
 interface GameItem {
@@ -23,6 +26,7 @@ interface Props {
   instructions?: string
   wrongMessage?: string
   finishedMessage?: string
+  title?: string
 }
 
 export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage }: Props) {
@@ -80,100 +84,42 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
 
   // ── Instructions screen ──────────────────────────────────────
   if (showInstructions && instructions) {
-    return (
-      <div
-        id="instructions-screen"
-        className="min-h-[100dvh] flex items-start justify-center px-3 py-3"
-        style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
-      >
-        <div id="instructions-card" className="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center space-y-6 sm:space-y-8 w-full max-w-xs mx-4">
-          <div id="instructions-icon" style={{ fontSize: '5rem', lineHeight: '1' }}>📖</div>
-          <p id="instructions-text" style={{ fontSize: '1.75rem' }} className="text-gray-600 font-medium leading-relaxed" dir="auto">
-            {instructions}
-          </p>
-          <button
-            id="instructions-start-button"
-            onClick={() => setShowInstructions(false)}
-            style={{ background: '#16a34a' }}
-            className="w-full text-white font-black text-2xl py-5 rounded-2xl shadow-lg active:scale-95 transition-transform"
-          >
-            ▶ 
-          </button>
-        </div>
-      </div>
-    )
+    return <InstructionsScreen instructions={instructions} emoji="📖" onStart={() => setShowInstructions(false)} />
   }
 
   // ── Finished screen ──────────────────────────────────────────
   if (finished) {
     return (
-      <div
-        id="finished-screen"
-        className="min-h-[100dvh] flex items-center justify-center px-3 py-3"
-        style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
-      >
-        <div id="finished-card" className="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center space-y-6 w-full max-w-xs mx-4">
-          <div id="finished-emoji" style={{ fontSize: '5rem', lineHeight: '2' }}><CelebrationGif /></div>
-          {finishedMessage && (
-            <p id="finished-message" className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.75rem' }}>
-              {finishedMessage}
-            </p>
-          )}
-          <div id="finished-score" className="text-6xl font-black" style={{ color: '#16a34a' }}>
-            {completedCount}/{payload.items.length}
-          </div>
-          <button
-            id="finished-replay-button"
-            onClick={() => {
-              setCurrentIndex(0)
-              setSelectedLetters([])
-              setAvailableLetters(payload.items[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i })))
-              setResult(null)
-              setCompletedCount(0)
-              setFinished(false)
-              if (instructions) setShowInstructions(true)
-            }}
-            style={{ background: '#16a34a' }}
-            className="w-full text-white font-black text-2xl py-5 rounded-2xl shadow-lg active:scale-95 transition-transform"
-          >
-            🔄
-          </button>
-        </div>
-      </div>
+      <FinishedScreen
+        finishedMessage={finishedMessage}
+        correctCount={completedCount}
+        totalItems={payload.items.length}
+        showScore
+        onRestart={() => {
+          setCurrentIndex(0)
+          setSelectedLetters([])
+          setAvailableLetters(payload.items[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i })))
+          setResult(null)
+          setCompletedCount(0)
+          setFinished(false)
+          if (instructions) setShowInstructions(true)
+        }}
+      />
     )
   }
 
   // ── Main game ────────────────────────────────────────────────
   return (
-    <div
-      id="game-screen"
-      className="min-h-[100dvh] flex flex-col px-3 py-3 sm:px-4 sm:py-6 max-w-md sm:max-w-lg lg:max-w-xl mx-auto overflow-hidden"
-      style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
-    >
+    <>
+      <GameHeader gameTitle={title} />
+      <div
+        id="game-screen"
+        className="min-h-[calc(100vh-56px)] flex flex-col px-3 py-3 sm:px-4 sm:py-4 max-w-md sm:max-w-lg lg:max-w-xl mx-auto overflow-hidden"
+        style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
+      >
 
       {/* ── Progress bar ── */}
-      <div id="progress-bar-container" className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-6">
-        <div
-          id="progress-bar-track"
-          className="flex-1 rounded-full h-4"
-          style={{ background: '#bbf7d0' }}
-        >
-          <motion.div
-            id="progress-bar-fill"
-            className="h-4 rounded-full"
-            style={{ background: '#16a34a' }}
-            animate={{ width: `${(currentIndex / payload.items.length) * 100}%` }}
-            transition={{ duration: 0.4 }}
-          />
-        </div>
-        <span
-          id="progress-counter"
-          className="text-base font-black w-10 text-right"
-          style={{ color: '#15803d' }}
-        >
-          {currentIndex + 1}/{payload.items.length}
-        </span>
-      </div>
+      <ProgressBar currentIndex={currentIndex} totalItems={payload.items.length} />
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -367,5 +313,6 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
         </motion.div>
       </AnimatePresence>
     </div>
+    </>
   )
 }

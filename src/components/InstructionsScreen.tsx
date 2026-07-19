@@ -1,0 +1,33 @@
+interface InstructionsScreenProps {
+  instructions: string
+  emoji?: string
+  onStart: () => void
+}
+
+export default function InstructionsScreen({ instructions, emoji = '📖', onStart }: InstructionsScreenProps) {
+  return (
+    <div
+      id="instructions-screen"
+      className="min-h-screen flex items-start justify-center pt-12"
+      style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
+    >
+      <div className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-8 w-full max-w-xs mx-4">
+        <div style={{ fontSize: '5rem', lineHeight: '1' }}>{emoji}</div>
+        <p
+          style={{ fontSize: '1.75rem' }}
+          className="text-gray-600 font-medium leading-relaxed"
+          dir="auto"
+        >
+          {instructions}
+        </p>
+        <button
+          onClick={onStart}
+          style={{ background: '#16a34a' }}
+          className="w-full text-white font-black text-2xl py-5 rounded-2xl shadow-lg active:scale-95 transition-transform"
+        >
+          ▶
+        </button>
+      </div>
+    </div>
+  )
+}

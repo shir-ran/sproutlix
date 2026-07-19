@@ -1,8 +1,12 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion'
-import CelebrationGif from './CelebrationGif';
+import { motion } from 'framer-motion'
+import GameHeader from '@/components/GameHeader'
+import ProgressBar from '@/components/ProgressBar'
+import WrongToast from '@/components/WrongToast'
+import InstructionsScreen from '@/components/InstructionsScreen'
+import FinishedScreen from '@/components/FinishedScreen'
 
 type FillBlankItem = {
   id: number;
@@ -69,7 +73,7 @@ function SentenceWithBlank({
   );
 }
 
-export default function FillBlankGame({ payload, instructions, wrongMessage, finishedMessage }: Props) {
+export default function FillBlankGame({ payload, instructions, wrongMessage, finishedMessage, title }: Props) {
   const items = payload.items;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -110,67 +114,23 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
 
   // ── Instructions screen ──────────────────────────────────────────────────
   if (showInstructions) {
-    return (
-      <div
-        id="fill-blank-instructions-screen"
-        style={{
-          minHeight: '100vh',
-          background: 'linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1.5rem',
-        }}
-      >
-        <div style={{ maxWidth: '480px', width: '100%', textAlign: 'center' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📝</div>
-          <h2 style={{ color: '#15803d', fontWeight: '700', marginBottom: '1rem' }}>How to play</h2>
-          <p style={{ color: '#374151', fontSize: '1.1rem', lineHeight: '1.7', marginBottom: '2rem' }}>
-            {instructions}
-          </p>
-          <button
-            id="fill-blank-start-btn"
-            onClick={() => setShowInstructions(false)}
-            style={{
-              background: '#16a34a',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '12px',
-              padding: '0.9rem 2.5rem',
-              fontWeight: '700',
-              fontSize: '1.1rem',
-              cursor: 'pointer',
-            }}
-          >
-            Let's go!
-          </button>
-        </div>
-      </div>
-    );
+    return <InstructionsScreen instructions={instructions || ''} emoji="📕" onStart={() => setShowInstructions(false)} />
   }
 
   // ── Finished screen ──────────────────────────────────────────────────────
   if (finished) {
     return (
-      <div
-        id="fill-blank-finished-screen"
-        style={{
-          minHeight: '100vh',
-          background: 'linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1.5rem',
+      <FinishedScreen
+        finishedMessage={finishedMessage || undefined}
+        totalItems={items.length}
+        onRestart={() => {
+          setCurrentIndex(0)
+          setSelected(null)
+          setIsCorrect(null)
+          setFinished(false)
+          if (instructions) setShowInstructions(true)
         }}
-      >
-        <div style={{ textAlign: 'center', maxWidth: '400px' }}>
-          <CelebrationGif />
-          <h2 style={{ fontSize: '2rem', fontWeight: '700', color: '#15803d', marginBottom: '0.5rem' }}>
-            {finishedMessage || 'Amazing job! 🎉'}
-          </h2>
-          <p style={{ color: '#6b7280' }}>You completed all {items.length} sentences!</p>
-        </div>
-      </div>
+      />
     );
   }
 
@@ -178,37 +138,22 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
   const progress = ((currentIndex) / items.length) * 100;
 
   return (
-    <div
-      id="fill-blank-game-screen"
-      style={{
-        height: '100vh',
-        overflow: 'hidden',
-        background: 'linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)',
-        display: 'flex',
-        flexDirection: 'column',
-        padding: '1.5rem 1rem 1rem',
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
+      <GameHeader gameTitle={title || undefined} />
+      <div
+        id="fill-blank-game-screen"
+        style={{
+          height: 'calc(100vh - 56px)',
+          overflow: 'hidden',
+          background: 'linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '1rem',
+          boxSizing: 'border-box',
+        }}
+      >
       {/* Progress bar — fixed at top */}
-      <div id="progress-bar-container" className="flex items-center gap-3 mb-3 flex-shrink-0">
-        <div
-          id="progress-bar-track"
-          className="flex-1 rounded-full h-3"
-          style={{ background: '#bbf7d0' }}
-        >
-          <motion.div
-            id="progress-bar-fill"
-            className="h-3 rounded-full"
-            style={{ background: '#16a34a' }}
-            animate={{ width: `${(currentIndex / payload.items.length) * 100}%` }}
-            transition={{ duration: 0.4 }}
-          />
-        </div>
-        <span id="progress-counter" className="text-sm font-black" style={{ color: '#15803d' }}>
-          {currentIndex + 1}/{payload.items.length}
-        </span>
-      </div>
+      <ProgressBar currentIndex={currentIndex} totalItems={items.length} />
 
       {/* Middle section — grows to fill available space */}
       <div
@@ -240,22 +185,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
         </div>
 
         {/* Wrong toast */}
-        {wrongToast && (
-          <div
-            id="fill-blank-wrong-toast"
-            style={{
-              background: '#dc2626',
-              color: '#ffffff',
-              borderRadius: '12px',
-              padding: '0.75rem 1.5rem',
-              fontWeight: '600',
-              marginBottom: '1rem',
-              fontSize: '1rem',
-            }}
-          >
-            {wrongMessage || 'Try again! 💪'}
-          </div>
-        )}
+        <WrongToast show={wrongToast} message={wrongMessage || 'Try again! 💪'} />
 
         {/* Answer options — 2x2 grid */}
         <div
@@ -352,5 +282,6 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
         )}
       </div>
     </div>
-  );
+    </>
+  )
 }

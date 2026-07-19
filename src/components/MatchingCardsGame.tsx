@@ -2,7 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import CelebrationGif from '@/components/CelebrationGif';
+import GameHeader from '@/components/GameHeader'
+import ProgressBar from '@/components/ProgressBar'
+import WrongToast from '@/components/WrongToast'
+import InstructionsScreen from '@/components/InstructionsScreen'
+import FinishedScreen from '@/components/FinishedScreen'
 
 
 interface MatchItem {
@@ -22,6 +26,7 @@ interface Props {
   instructions?: string
   finishedMessage?: string
   wrongMessage?: string
+  title?: string
 }
 
 interface CardState {
@@ -59,7 +64,7 @@ function buildRound(items: MatchItem[]): { english: CardState[]; translation: Ca
   return { english, translation }
 }
 
-export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage }: Props) {
+export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage, title }: Props) {
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [finished, setFinished] = useState(false)
 
@@ -183,91 +188,32 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
 
   // ── Instructions screen ──────────────────────────────────────
   if (showInstructions && instructions) {
-    return (
-      <div
-        id="instructions-screen"
-        className="min-h-screen flex items-start justify-center pt-12"
-        style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
-      >
-          <div id="instructions-card" className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-8 w-full max-w-xs mx-4">
-          <div id="instructions-icon" style={{ fontSize: '5rem', lineHeight: '1' }}>📖</div>
-          <p id="instructions-text" style={{ fontSize: '1.9rem' }} className="text-gray-600 font-medium leading-relaxed" dir="auto">
-            {instructions}
-          </p>
-          <button
-            id="instructions-start-button"
-            onClick={() => setShowInstructions(false)}
-            style={{ background: '#16a34a' }}
-            className="w-full text-white font-black text-2xl py-5 rounded-2xl shadow-lg active:scale-95 transition-transform"
-          >
-            ▶
-          </button>
-        </div>
-      </div>
-    )
+    return <InstructionsScreen instructions={instructions} emoji="🎭" onStart={() => setShowInstructions(false)} />
   }
 
   // ── Finished screen ──────────────────────────────────────────
   if (finished) {
     return (
-      <div
-        id="finished-screen"
-        className="min-h-screen flex items-start justify-center pt-8 pb-8"
-        style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
-      >
-        <div id="finished-card" className="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 text-center space-y-4 w-full max-w-xs mx-4">
-          <div id="finished-emoji" style={{ fontSize: '4.5rem', lineHeight: '1.1' }}> <CelebrationGif /> </div>
-          {finishedMessage && (
-            <p id="finished-message" className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.6rem' }}>
-              {finishedMessage}
-            </p>
-          )}
-          <div id="finished-score" className="text-4xl sm:text-5xl font-black" style={{ color: '#16a34a' }}>
-            {payload.items.length}/{payload.items.length}
-          </div>
-          <button
-            id="finished-replay-button"
-            onClick={restartGame}
-            style={{ background: '#16a34a' }}
-            className="w-full text-white font-black text-2xl py-4 rounded-2xl shadow-lg active:scale-95 transition-transform"
-          >
-            🔄
-          </button>
-        </div>
-      </div>
+      <FinishedScreen
+        finishedMessage={finishedMessage}
+        totalItems={payload.items.length}
+        onRestart={restartGame}
+      />
     )
   }
 
   // ── Main game ────────────────────────────────────────────────
   return (
-    <div
-      id="game-screen"
-      className="fixed inset-0 flex flex-col px-4 py-4"
-      style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
-    >
+    <>
+      <GameHeader gameTitle={title} />
+      <div
+        id="game-screen"
+        className="fixed top-0 left-0 right-0 bottom-0 pt-14 flex flex-col px-4 py-4"
+        style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
+      >
 
       {/* Wrong message toast */}
-      <AnimatePresence>
-        {showWrongToast && wrongMessage && (
-          <motion.div
-            id="wrong-toast"
-            initial={{ opacity: 0, y: -20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className="absolute top-4 left-1/2 z-50 rounded-2xl px-6 py-4 shadow-xl text-center font-bold"
-              style={{
-                transform: 'translateX(-50%)',
-                background: '#ef4444',
-                color: '#ffffff',
-                fontSize: '1.4rem',
-                maxWidth: '80vw',
-              }}
-            dir="auto"
-          >
-            {wrongMessage}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <WrongToast show={showWrongToast} message={wrongMessage || ''} />
 
       {/* Round complete overlay */}
       <AnimatePresence>
@@ -400,5 +346,6 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
       </div>
 
     </div>
+    </>
   )
 }

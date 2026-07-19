@@ -31,6 +31,7 @@ export default async function PlayPage({ params }: PlayPageProps) {
             instructions={game.instructions}
             finishedMessage={game.finished_message}
             wrongMessage={game.wrong_message}
+            title={game.title}
           />
         ) : game.game_type === 'quiz' ? (
           <QuizGame
@@ -54,6 +55,7 @@ export default async function PlayPage({ params }: PlayPageProps) {
             instructions={game.instructions}
             wrongMessage={game.wrong_message}
             finishedMessage={game.finished_message}
+            title={game.title}
           />
       )}
     </main>

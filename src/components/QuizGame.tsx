@@ -2,7 +2,11 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import CelebrationGif from '@/components/CelebrationGif';
+import GameHeader from '@/components/GameHeader'
+import ProgressBar from '@/components/ProgressBar'
+import WrongToast from '@/components/WrongToast'
+import InstructionsScreen from '@/components/InstructionsScreen'
+import FinishedScreen from '@/components/FinishedScreen'
 
 
 interface QuizItem {
@@ -93,119 +97,46 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
 
   // ── Instructions ──────────────────────────────────────────────
   if (showInstructions && instructions) {
-    return (
-      <div
-        id="instructions-screen"
-        className="min-h-screen flex items-start justify-center pt-12"
-        style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
-      >
-        <div className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-8 w-full max-w-xs mx-4">
-          <div style={{ fontSize: '5rem', lineHeight: '1' }}>📖</div>
-          <p style={{ fontSize: '1.75rem' }} className="text-gray-600 font-medium leading-relaxed" dir="auto">
-            {instructions}
-          </p>
-          <button
-            onClick={() => setShowInstructions(false)}
-            style={{ background: '#16a34a' }}
-            className="w-full text-white font-black text-2xl py-5 rounded-2xl shadow-lg active:scale-95 transition-transform"
-          >
-            ▶
-          </button>
-        </div>
-      </div>
-    )
+    return <InstructionsScreen instructions={instructions} emoji="❓" onStart={() => setShowInstructions(false)} />
   }
 
   // ── Finished ──────────────────────────────────────────────────
   if (finished) {
     return (
-      <div
-        id="finished-screen"
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
-      >
-        <div className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-6 w-full max-w-xs mx-4">
-          <div style={{ fontSize: '5rem', lineHeight: '1.2' }}><CelebrationGif /> </div>
-          {finishedMessage && (
-            <p className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.75rem' }}>
-              {finishedMessage}
-            </p>
-          )}
-          <div className="text-5xl font-black" style={{ color: '#16a34a' }}>
-            {correctCount}/{payload.items.length}
-          </div>
-          <button
-            onClick={restartGame}
-            style={{ background: '#16a34a' }}
-            className="w-full text-white font-black text-2xl py-5 rounded-2xl shadow-lg active:scale-95 transition-transform"
-          >
-            🔄
-          </button>
-        </div>
-      </div>
+      <FinishedScreen
+        finishedMessage={finishedMessage}
+        correctCount={correctCount}
+        totalItems={payload.items.length}
+        showScore
+        onRestart={restartGame}
+      />
     )
   }
 
     // ── Main game ─────────────────────────────────────────────────
   return (
-    <div
-      id="game-screen"
-      className="flex flex-col px-4 py-6 max-w-lg mx-auto"
-      style={{
-        height: '100vh',
-        overflow: 'hidden',
-        background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)',
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
+      <GameHeader gameTitle={title} />
+      <div
+        id="game-screen"
+        className="flex flex-col px-4 py-4 sm:py-6 max-w-lg mx-auto"
+        style={{
+          height: 'calc(100vh - 56px)',
+          overflow: 'hidden',
+          background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)',
+          boxSizing: 'border-box',
+        }}
+      >
 
       {/* Wrong toast */}
-      <AnimatePresence>
-        {showWrongToast && wrongMessage && (
-          <motion.div
-            id="wrong-toast"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-4 left-1/2 z-50 rounded-2xl px-6 py-4 shadow-xl font-bold text-center"
-            style={{
-              transform: 'translateX(-50%)',
-              background: '#ef4444',
-              color: '#ffffff',
-              fontSize: '1.3rem',
-              maxWidth: '80vw',
-            }}
-            dir="auto"
-          >
-            {wrongMessage}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <WrongToast show={showWrongToast} message={wrongMessage || ''} />
 
       {/* Progress bar — fixed at top */}
-      <div id="progress-bar-container" className="flex items-center gap-3 mb-3 flex-shrink-0">
-        <div
-          id="progress-bar-track"
-          className="flex-1 rounded-full h-3"
-          style={{ background: '#bbf7d0' }}
-        >
-          <motion.div
-            id="progress-bar-fill"
-            className="h-3 rounded-full"
-            style={{ background: '#16a34a' }}
-            animate={{ width: `${(currentIndex / payload.items.length) * 100}%` }}
-            transition={{ duration: 0.4 }}
-          />
-        </div>
-        <span id="progress-counter" className="text-sm font-black" style={{ color: '#15803d' }}>
-          {currentIndex + 1}/{payload.items.length}
-        </span>
-      </div>
+      <ProgressBar currentIndex={currentIndex} totalItems={payload.items.length} />
 
-      {/* Scrollable middle — grows to fill remaining height */}
       <div
         id="game-content"
-        className="flex flex-col gap-4 flex-1 overflow-y-auto"
+        className="flex flex-col gap-4 flex-1 overflow-y-auto mb-3"
         style={{ minHeight: 0 }}
       >
         <AnimatePresence mode="wait">
@@ -303,4 +234,5 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
         </AnimatePresence>
       </div>
     </div>
+    </>
   )}
