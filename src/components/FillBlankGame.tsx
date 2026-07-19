@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion'
 import CelebrationGif from './CelebrationGif';
 
 type FillBlankItem = {
@@ -16,6 +17,7 @@ type Props = {
   instructions?: string | null;
   wrongMessage?: string | null;
   finishedMessage?: string | null;
+  title?: string | null;
 };
 
 function shuffleArray<T>(arr: T[]): T[] {
@@ -35,7 +37,7 @@ function SentenceWithBlank({
     <p
       id="fill-blank-sentence"
       style={{
-        fontSize: '1.4rem',
+        fontSize: '1.2rem',
         fontWeight: '600',
         color: '#1e293b',
         textAlign: 'center',
@@ -188,38 +190,25 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
         boxSizing: 'border-box',
       }}
     >
-      {/* Progress bar */}
-      <div
-        id="fill-blank-progress-bar-track"
-        style={{
-          width: '100%',
-          maxWidth: '600px',
-          height: '10px',
-          background: '#e5e7eb',
-          borderRadius: '999px',
-          marginBottom: '2rem',
-          overflow: 'hidden',
-        }}
-      >
+      {/* Progress bar — fixed at top */}
+      <div id="progress-bar-container" className="flex items-center gap-3 mb-3 flex-shrink-0">
         <div
-          id="fill-blank-progress-bar-fill"
-          style={{
-            height: '100%',
-            width: `${progress}%`,
-            background: '#16a34a',
-            borderRadius: '999px',
-            transition: 'width 0.4s ease',
-          }}
-        />
+          id="progress-bar-track"
+          className="flex-1 rounded-full h-3"
+          style={{ background: '#bbf7d0' }}
+        >
+          <motion.div
+            id="progress-bar-fill"
+            className="h-3 rounded-full"
+            style={{ background: '#16a34a' }}
+            animate={{ width: `${(currentIndex / payload.items.length) * 100}%` }}
+            transition={{ duration: 0.4 }}
+          />
+        </div>
+        <span id="progress-counter" className="text-sm font-black" style={{ color: '#15803d' }}>
+          {currentIndex + 1}/{payload.items.length}
+        </span>
       </div>
-
-      {/* Question counter */}
-      <p
-        id="fill-blank-counter"
-        style={{ color: '#6b7280', fontSize: '0.9rem', marginBottom: '1.5rem' }}
-      >
-        {currentIndex + 1} of {items.length}
-      </p>
 
       {/* Middle section — grows to fill available space */}
       <div
@@ -327,12 +316,12 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
               background: '#fefce8',
               border: '1px solid #fde047',
               borderRadius: '12px',
-              padding: '1rem 1.5rem',
+              padding: '0.6rem 1rem',
               width: '100%',
               maxWidth: '600px',
               alignSelf: 'center',
               color: '#713f12',
-              fontSize: '0.95rem',
+              fontSize: '0.85rem',
             }}
           >
             💡 {current.explanation}

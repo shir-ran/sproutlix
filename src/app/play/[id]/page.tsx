@@ -24,16 +24,7 @@ export default async function PlayPage({ params }: PlayPageProps) {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-green-50 to-white">
-      <div className="max-w-2xl mx-auto px-4 py-8">
-
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-green-600">🌱 Sproutlix</h1>
-          <h2 className="text-xl font-semibold text-gray-700 mt-2">{game.title}</h2>
-        </div>
-
-        {/* Render correct game component */}
+      <main>
         {game.game_type === 'matching_cards' ? (
           <MatchingCardsGame
             payload={game.payload}
@@ -47,13 +38,15 @@ export default async function PlayPage({ params }: PlayPageProps) {
             instructions={game.instructions}
             wrongMessage={game.wrong_message}
             finishedMessage={game.finished_message}
+            title={game.title}
           />
-        ): game.game_type === 'fill_blank' ? (
+        ) : game.game_type === 'fill_blank' ? (
           <FillBlankGame
             payload={game.payload}
             instructions={game.instructions}
             wrongMessage={game.wrong_message}
             finishedMessage={game.finished_message}
+            title={game.title}
           />
         ) : (
           <WordScrambleGame
@@ -62,8 +55,7 @@ export default async function PlayPage({ params }: PlayPageProps) {
             wrongMessage={game.wrong_message}
             finishedMessage={game.finished_message}
           />
-        )  }
-      </div>
+      )}
     </main>
   )
 }

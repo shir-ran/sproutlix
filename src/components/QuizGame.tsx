@@ -25,6 +25,7 @@ interface Props {
   instructions?: string
   wrongMessage?: string
   finishedMessage?: string
+  title?: string
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -35,7 +36,7 @@ function buildOptions(item: QuizItem): string[] {
   return shuffle([item.correct_answer, ...item.wrong_answers])
 }
 
-export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage }: Props) {
+export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title }: Props) {
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [options] = useState<string[][]>(() => payload.items.map(buildOptions))
@@ -182,7 +183,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
       </AnimatePresence>
 
       {/* Progress bar — fixed at top */}
-      <div id="progress-bar-container" className="flex items-center gap-3 mb-4 flex-shrink-0">
+      <div id="progress-bar-container" className="flex items-center gap-3 mb-3 flex-shrink-0">
         <div
           id="progress-bar-track"
           className="flex-1 rounded-full h-3"
