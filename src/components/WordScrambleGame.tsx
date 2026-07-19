@@ -29,7 +29,7 @@ interface Props {
   title?: string
 }
 
-export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage }: Props) {
+export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage, title }: Props) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selectedLetters, setSelectedLetters] = useState<{ letter: string; originalIndex: number }[]>([])
   const [availableLetters, setAvailableLetters] = useState<{ letter: string; originalIndex: number }[]>(
