@@ -18,6 +18,14 @@ type MatchingCardItem = {
   translation: string;
 };
 
+type FillBlankItem = {
+  id: number;
+  sentence: string;
+  correct_answer: string;
+  wrong_answers: string[];
+  explanation: string | null;
+};
+
 type QuizItem = {
   id: number;
   question: string;
@@ -29,12 +37,12 @@ type QuizItem = {
 type Game = {
   id: string;
   title: string;
-  game_type: 'word_scramble' | 'matching_cards' | 'quiz';
+  game_type: 'word_scramble' | 'matching_cards' | 'quiz' | 'fill_blank';
   instructions: string | null;
   wrong_message: string | null;
   finished_message: string | null;
   payload: {
-    items: WordScrambleItem[] | MatchingCardItem[] | QuizItem[];
+    items: WordScrambleItem[] | MatchingCardItem[] | QuizItem[] | FillBlankItem[];
     quiz_mode?: 'vocabulary' | 'grammar';
   };
 };
@@ -54,9 +62,12 @@ export default function EditGameForm({ game }: { game: Game }) {
   const [finishedMessage, setFinishedMessage] = useState(game.finished_message ?? '');
 
   // Payload items — deep copy so we can mutate
-  const [items, setItems] = useState<WordScrambleItem[] | MatchingCardItem[] | QuizItem[]>(
-    JSON.parse(JSON.stringify(game.payload.items))
-  );
+  const [items, setItems] = useState<
+    | WordScrambleItem[]
+    | MatchingCardItem[]
+    | QuizItem[]
+    | FillBlankItem[]
+  >(JSON.parse(JSON.stringify(game.payload.items)));
 
   // ── Handlers ────────────────────────────────────────────────────────────────
 
@@ -79,14 +90,16 @@ export default function EditGameForm({ game }: { game: Game }) {
     });
   }
 
-  // Quiz: update one wrong answer in the wrong_answers array
+  // Quiz / fill-blank: update one wrong answer in the wrong_answers array
   function updateWrongAnswer(itemIndex: number, wrongIndex: number, value: string) {
     setItems((prev) => {
-      const next = [...prev] as QuizItem[];
-      const wrongAnswers = [...next[itemIndex].wrong_answers];
+      const next = [...prev];
+      // Narrow the item to one that has wrong_answers (QuizItem | FillBlankItem)
+      const item = next[itemIndex] as unknown as QuizItem | FillBlankItem;
+      const wrongAnswers = [...item.wrong_answers];
       wrongAnswers[wrongIndex] = value;
-      next[itemIndex] = { ...next[itemIndex], wrong_answers: wrongAnswers };
-      return next;
+      next[itemIndex] = { ...(item as any), wrong_answers: wrongAnswers } as any;
+      return next as typeof prev;
     });
   }
 
@@ -314,6 +327,59 @@ export default function EditGameForm({ game }: { game: Game }) {
                   />
                 </div>
               )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {game.game_type === 'fill_blank' && (
+        <div id="edit-fill-blank-items">
+          <h2 style={{ fontWeight: '700', color: '#15803d', marginBottom: '1rem' }}>
+            Sentences ({items.length})
+          </h2>
+          {(items as FillBlankItem[]).map((item, i) => (
+            <div key={item.id} id={`edit-fill-blank-item-${i}`} style={itemCardStyle}>
+
+              <div style={{ marginBottom: '0.75rem' }}>
+                <label style={labelStyle}>Sentence (use ___ for the blank)</label>
+                <input
+                  style={inputStyle}
+                  value={item.sentence}
+                  onChange={(e) => updateItem(i, 'sentence', e.target.value)}
+                />
+              </div>
+
+              <div style={{ marginBottom: '0.75rem' }}>
+                <label style={labelStyle}>Correct Answer</label>
+                <input
+                  style={inputStyle}
+                  value={item.correct_answer}
+                  onChange={(e) => updateItem(i, 'correct_answer', e.target.value)}
+                />
+              </div>
+
+              <div style={{ marginBottom: '0.75rem' }}>
+                <label style={labelStyle}>Wrong Answers</label>
+                {item.wrong_answers.map((wa, wi) => (
+                  <input
+                    key={wi}
+                    style={{ ...inputStyle, marginBottom: '0.4rem' }}
+                    value={wa}
+                    onChange={(e) => updateWrongAnswer(i, wi, e.target.value)}
+                    placeholder={`Wrong answer ${wi + 1}`}
+                  />
+                ))}
+              </div>
+
+              <div>
+                <label style={labelStyle}>Explanation (optional)</label>
+                <textarea
+                  style={{ ...inputStyle, minHeight: '60px', resize: 'vertical' }}
+                  value={item.explanation ?? ''}
+                  onChange={(e) => updateItem(i, 'explanation', e.target.value)}
+                />
+              </div>
+
             </div>
           ))}
         </div>
