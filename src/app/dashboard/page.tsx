@@ -48,10 +48,17 @@ export default async function DashboardPage({
 
   const { data: myGames, count: myGamesCount } = await myGamesQuery.range(start, end)
 
-  const gameCount = myGamesCount ?? 0
+  // Read lifetime game count from profiles table (never decremented on delete)
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('games_created_total')
+    .eq('id', user!.id)
+    .single()
+
+  const gameCount = profile?.games_created_total ?? 0
   const gamesRemaining = Math.max(0, FREE_GAME_LIMIT - gameCount)
   const isAtLimit = gameCount >= FREE_GAME_LIMIT
-  const hasMoreMyGames = gameCount > page * PAGE_SIZE
+  const hasMoreMyGames = (myGamesCount ?? 0) > page * PAGE_SIZE
 
   // ── Public Games query ──
   let publicQuery = supabase
