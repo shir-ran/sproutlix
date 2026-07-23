@@ -198,8 +198,8 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
               {result === 'wrong' ? (
                 currentItem.correct_answer.split('').map((letter, i) => {
                   const len = currentItem.correct_answer.length
-                  const size = len > 14 ? '24px' : len > 10 ? '32px' : '44px'
-                  const font = len > 14 ? '0.8rem' : len > 10 ? '1.1rem' : '1.5rem'
+                  const size = len > 10 ? '24px' : len > 6 ? '32px' : '44px'
+                  const font = len > 10 ? '0.8rem' : len > 6 ? '1.1rem' : '1.5rem'
                   return (
                     <motion.div
                       id={`correct-letter-${i}`}
@@ -223,8 +223,8 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
               ) : (
                 selectedLetters.map((letterObj, index) => {
                   const len = currentItem.scrambled_letters.length
-                  const size = len > 14 ? '24px' : len > 10 ? '32px' : '44px'
-                  const font = len > 14 ? '0.8rem' : len > 10 ? '1.1rem' : '1.5rem'
+                  const size = len > 10 ? '24px' : len > 6 ? '32px' : '44px'
+                  const font = len > 10 ? '0.8rem' : len > 6 ? '1.1rem' : '1.5rem'
                   return (
                     <motion.button
                       id={`ordered-letter-${index}`}
