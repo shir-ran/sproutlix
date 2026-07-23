@@ -193,22 +193,27 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
             {/* Answer slots */}
             <div
               id="answer-slots"
-              className="flex flex-nowrap justify-center gap-2 min-h-[48px] sm:min-h-[56px] lg:min-h-[72px] items-center overflow-hidden"
+              className="flex flex-nowrap justify-center gap-1 items-center min-h-[48px] sm:min-h-[56px] overflow-hidden"
             >
               {result === 'wrong' ? (
-                currentItem.correct_answer.split('').map((letter, i) => (
-                  <motion.div
-                    id={`correct-letter-${i}`}
-                    key={i}
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ delay: i * 0.07, type: 'spring', stiffness: 200 }}
-                    className="h-12 sm:h-14 lg:h-16 rounded-2xl flex-shrink flex items-center justify-center px-3 text-xl sm:text-2xl lg:text-3xl font-black shadow-md"
-                    style={{ color: '#1a772a' }}
-                  >
-                    {letter.toUpperCase()}
-                  </motion.div>
-                ))
+                currentItem.correct_answer.split('').map((letter, i) => {
+                  const len = currentItem.correct_answer.length
+                  const size = len > 14 ? '24px' : len > 10 ? '32px' : '44px'
+                  const font = len > 14 ? '0.8rem' : len > 10 ? '1.1rem' : '1.5rem'
+                  return (
+                    <motion.div
+                      id={`correct-letter-${i}`}
+                      key={i}
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ delay: i * 0.07, type: 'spring', stiffness: 200 }}
+                      className="rounded-xl flex items-center justify-center font-black shadow-md flex-shrink-0"
+                      style={{ color: '#1a772a', width: size, height: size, fontSize: font }}
+                    >
+                      {letter.toUpperCase()}
+                    </motion.div>
+                  )
+                })
               ) : selectedLetters.length === 0 ? (
                 <div
                   id="empty-answer-placeholder"
@@ -216,24 +221,25 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
                   style={{ background: '#e2e8f0' }}
                 />
               ) : (
-                selectedLetters.map((letterObj, index) => (
-                  <motion.button
-                    id={`ordered-letter-${index}`}
-                    key={`selected-${index}`}
-                    initial={{ scale: 0.7, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    onClick={() => removeLetter(letterObj, index)}
-                    disabled={!!result}
-                    className="h-12 sm:h-14 lg:h-16 rounded-2xl flex-shrink text-xl sm:text-2xl lg:text-3xl font-black shadow-md active:scale-95 transition-transform"
-                    style={{
-                      color: '#2a5c38',
-                      border: 'none',
-                      fontSize: '2rem'
-                    }}
-                  >
-                    {letterObj.letter.toUpperCase()}
-                  </motion.button>
-                ))
+                selectedLetters.map((letterObj, index) => {
+                  const len = currentItem.scrambled_letters.length
+                  const size = len > 14 ? '24px' : len > 10 ? '32px' : '44px'
+                  const font = len > 14 ? '0.8rem' : len > 10 ? '1.1rem' : '1.5rem'
+                  return (
+                    <motion.button
+                      id={`ordered-letter-${index}`}
+                      key={`selected-${index}`}
+                      initial={{ scale: 0.7, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      onClick={() => removeLetter(letterObj, index)}
+                      disabled={!!result}
+                      className="rounded-xl font-black shadow-md active:scale-95 transition-transform flex items-center justify-center flex-shrink-0"
+                      style={{ color: '#2a5c38', border: 'none', width: size, height: size, fontSize: font }}
+                    >
+                      {letterObj.letter.toUpperCase()}
+                    </motion.button>
+                  )
+                })
               )}
             </div>
           </div>
