@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
@@ -182,9 +183,13 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <p className="text-sm text-gray-400">
-          For parents creating games · Kids play without an account
-        </p>
+        <div className="space-y-3 text-sm text-gray-400">
+          <p>For parents creating games · Kids play without an account</p>
+          <nav aria-label="Sproutlix information" className="flex justify-center gap-4">
+            <Link href="/guide?lang=en" className="text-green-700 hover:underline">Parent guide</Link>
+            <Link href="/about?lang=en" className="text-green-700 hover:underline">About</Link>
+          </nav>
+        </div>
       </div>
     </main>
   )
