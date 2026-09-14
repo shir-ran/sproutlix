@@ -1,4 +1,6 @@
 export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent'
+const REQUEST_TIMEOUT_MS = 25_000;
+const MAX_ATTEMPTS = 3;
 
 function parseGeminiJson(text: string) {
   const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
@@ -11,33 +13,47 @@ function parseGeminiJson(text: string) {
 }
 
 // Shared Gemini caller
-export async function callGemini(prompt: string) {
-  const response = await fetch(`${GEMINI_API_URL}?key=${process.env.GEMINI_API_KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.7 },
-    }),
-  });
+export async function callGemini(prompt: string, requestBody?: Record<string, unknown>) {
+  if (!process.env.GEMINI_API_KEY) throw new Error('Gemini API key is not configured');
+  const requestId = crypto.randomUUID();
+  let lastError: Error | undefined;
 
-  if (!response.ok) {
-    const errorBody = await response.json();
-    console.error('Gemini error details:', JSON.stringify(errorBody, null, 2));
-    throw new Error(
-      `Gemini API error: ${response.status} - ${errorBody?.error?.message || 'Unknown error'}`
-    );
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const startedAt = Date.now();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${GEMINI_API_URL}?key=${process.env.GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify(requestBody ?? {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.7 },
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = data?.error?.message || `Gemini request failed (${response.status})`;
+        if (response.status < 500 && response.status !== 429) throw new Error(message);
+        throw new Error(`Transient Gemini error: ${message}`);
+      }
+      const responseText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!responseText) throw new Error('Gemini returned an empty response');
+      const parsed = parseGeminiJson(responseText);
+      console.info(JSON.stringify({ event: 'gemini_success', requestId, attempt, durationMs: Date.now() - startedAt }));
+      return parsed;
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error('Unknown Gemini error');
+      const isTransient = lastError.name === 'AbortError' || lastError.message.startsWith('Transient Gemini error') || lastError.message === 'Gemini returned an empty response';
+      console.warn(JSON.stringify({ event: 'gemini_failure', requestId, attempt, durationMs: Date.now() - startedAt, transient: isTransient, message: lastError.message }));
+      if (!isTransient || attempt === MAX_ATTEMPTS) break;
+      await new Promise((resolve) => setTimeout(resolve, 300 * 2 ** (attempt - 1)));
+    } finally {
+      clearTimeout(timeout);
+    }
   }
-
-  const data = await response.json();
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-  if (!text) {
-    console.error('No text in Gemini response:', data);
-    throw new Error('Gemini returned an empty response');
-  }
-
-  return parseGeminiJson(text);
+  throw lastError ?? new Error('Gemini request failed');
 }
 
 // ── Shared prompt fragments ───────────────────────────────────────────────────

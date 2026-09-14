@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { extractWordsFromImage, extractWordsFromText } from '@/lib/bulkgemini';
 
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
 export async function POST(request: Request) {
   // Auth check
   const supabase = await createClient();
@@ -15,6 +17,9 @@ export async function POST(request: Request) {
 
   if (!file) {
     return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+  }
+  if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) {
+    return NextResponse.json({ error: 'Files must be between 1 byte and 10 MB' }, { status: 400 });
   }
 
   const mimeType = file.type;
@@ -41,7 +46,8 @@ export async function POST(request: Request) {
       const buffer = Buffer.from(arrayBuffer);
       // Dynamic import to avoid build issues
       const pdfParseModule = await import('pdf-parse');
-      const pdfParse = (pdfParseModule as any).default ?? pdfParseModule;
+      const pdfParse = (pdfParseModule as unknown as { default?: (input: Buffer) => Promise<{ text: string }> }).default;
+      if (!pdfParse) throw new Error('PDF parser is unavailable');
       const parsed = await pdfParse(buffer);
       const result = await extractWordsFromText(parsed.text);
       return NextResponse.json(result);

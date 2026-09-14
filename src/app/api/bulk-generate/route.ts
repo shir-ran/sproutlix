@@ -5,8 +5,10 @@ import {
   generateMatchingCards,
 } from '@/lib/gemini';
 import {groupWords} from '@/lib/bulkgemini';
+import { validateGamePayload, validateWordGroups, TRANSLATION_LANGUAGES } from '@/lib/game-validation';
+import { FREE_GAME_LIMIT } from '@/lib/constants';
 
-const FREE_GAME_LIMIT = 10;
+const MAX_WORDS_PER_BULK_REQUEST = 500;
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -26,7 +28,7 @@ export async function POST(request: Request) {
     translationLanguage, // string
   } = body;
 
-  if (!words?.length || !gameTypes?.length || !wordsPerGame || !titlePrefix) {
+  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(gameTypes) || gameTypes.length === 0 || !gameTypes.every((type) => type === 'word_scramble' || type === 'matching_cards') || !Number.isInteger(wordsPerGame) || wordsPerGame < 3 || wordsPerGame > 50 || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
 
@@ -45,7 +47,9 @@ export async function POST(request: Request) {
   void groupedRaw;
 
   // Group the words first so we know the exact game count
-  const groups = await groupWords(words, wordsPerGame);
+  const groupedResult = validateWordGroups(await groupWords(words, wordsPerGame), words);
+  if (!groupedResult.success) return NextResponse.json({ error: groupedResult.error }, { status: 502 });
+  const groups = groupedResult.data;
   const totalGames = groups.length * gameTypes.length;
 
   // 4. Freemium gate — check upfront before generating anything
@@ -67,6 +71,7 @@ export async function POST(request: Request) {
   // We stream progress via a simple array of results returned at the end.
   // (True streaming would require SSE — keeping it simple for now)
   const createdGames: { id: string; title: string; gameType: string }[] = [];
+  const failures: { title: string; gameType: string; error: string }[] = [];
   let newCount = currentCount;
 
   for (let gi = 0; gi < groups.length; gi++) {
@@ -75,17 +80,22 @@ export async function POST(request: Request) {
 
     for (const gameType of gameTypes) {
       // Generate payload
-      let payload;
+      let payload: Record<string, unknown> | undefined;
       try {
-        if (gameType === 'word_scramble') {
-          payload = await generateWordScramble(wordGroup.toString(), translationLanguage);
-        } else if (gameType === 'matching_cards') {
-          payload = await generateMatchingCards(wordGroup.toString(), translationLanguage);
-        } else {
-          continue; // skip unsupported types
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          const candidate = gameType === 'word_scramble'
+            ? await generateWordScramble(wordGroup.toString(), translationLanguage)
+            : await generateMatchingCards(wordGroup.toString(), translationLanguage);
+          const validation = validateGamePayload(candidate, gameType);
+          if (validation.success) {
+            payload = validation.data;
+            break;
+          }
+          if (attempt === 2) throw new Error(validation.error);
         }
-      } catch {
-        // If one game fails, skip it and continue with the rest
+        if (!payload) throw new Error('The model did not return a valid payload');
+      } catch (error) {
+        failures.push({ title: `${titlePrefix} — ${gameType} ${groupNumber}`, gameType, error: error instanceof Error ? error.message : 'Generation failed' });
         continue;
       }
 
@@ -108,7 +118,10 @@ export async function POST(request: Request) {
         .select('id')
         .single();
 
-      if (insertError || !game) continue;
+      if (insertError || !game) {
+        failures.push({ title, gameType, error: insertError?.message || 'Database insert failed' });
+        continue;
+      }
 
       createdGames.push({ id: game.id, title, gameType });
       newCount += 1;
@@ -123,5 +136,5 @@ export async function POST(request: Request) {
       { onConflict: 'id' }
     );
 
-  return NextResponse.json({ games: createdGames });
+  return NextResponse.json({ games: createdGames, failures });
 }
