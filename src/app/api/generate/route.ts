@@ -2,6 +2,27 @@ import { createClient } from '@/lib/supabase/server'
 import { generateWordScramble, generateMatchingCards, generateVocabularyQuiz, generateGrammarQuiz, generateFillBlank } from '@/lib/gemini'
 import { NextResponse } from 'next/server'
 import { FREE_GAME_LIMIT, PREMIUM_MONTHLY_LIMIT } from '@/lib/constants'
+import { type GenerateGameInput, validateGamePayload, validateGenerateInput } from '@/lib/game-validation'
+
+async function generateValidatedGame(input: GenerateGameInput) {
+  let lastError = 'The model returned an invalid game';
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const payload = input.gameType === 'matching_cards'
+      ? await generateMatchingCards(input.wordList, input.translationLanguage)
+      : input.gameType === 'quiz' && input.quizMode === 'grammar'
+        ? await generateGrammarQuiz(input.title, input.sampleQA, input.questionCount, input.translationLanguage)
+        : input.gameType === 'quiz'
+          ? await generateVocabularyQuiz(input.title, input.wordList, input.translationLanguage)
+          : input.gameType === 'fill_blank'
+            ? await generateFillBlank(input.title, input.sentences, input.translationLanguage)
+            : await generateWordScramble(input.wordList, input.translationLanguage);
+    const validation = validateGamePayload(payload, input.gameType, input.quizMode);
+    if (validation.success) return validation.data;
+    lastError = validation.error;
+    console.warn(JSON.stringify({ event: 'invalid_game_payload', attempt, gameType: input.gameType, error: validation.error }));
+  }
+  throw new Error(lastError);
+}
 
 export async function POST(request: Request) {
   try {
@@ -47,37 +68,10 @@ export async function POST(request: Request) {
       }
     }
 
-    const {
-      title,
-      wordList,
-      translationLanguage,
-      instructions,
-      wrongMessage,
-      finishedMessage,
-      gameType,
-      quizMode,
-      sampleQA,
-      questionCount,
-      sentences,
-    } = await request.json()
-
-    if (!title) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
-    }
-
-    let payload
-
-    if (gameType === 'matching_cards') {
-      payload = await generateMatchingCards(wordList, translationLanguage)
-    } else if (gameType === 'quiz' && quizMode === 'grammar') {
-      payload = await generateGrammarQuiz(title, sampleQA, questionCount, translationLanguage)
-    } else if (gameType === 'quiz' && quizMode === 'vocabulary') {
-      payload = await generateVocabularyQuiz(title, wordList, translationLanguage)
-    } else if (gameType === 'fill_blank') {
-      payload = await generateFillBlank(title, sentences, translationLanguage)
-    } else {
-      payload = await generateWordScramble(wordList, translationLanguage)
-    }
+    const inputResult = validateGenerateInput(await request.json())
+    if (!inputResult.success) return NextResponse.json({ error: inputResult.error }, { status: 400 })
+    const { title, translationLanguage, instructions, wrongMessage, finishedMessage, gameType } = inputResult.data
+    const payload = await generateValidatedGame(inputResult.data)
 
 
     const { data: game, error } = await supabase
