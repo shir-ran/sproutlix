@@ -89,6 +89,8 @@ export default function CreateGamePage() {
           setError(
             `You have reached the limit of ${data.limit} free games. Please go back to your dashboard.`
           )
+        } else if (data.error === 'rate_limited') {
+          setError(`Please wait ${data.retryAfterSeconds ?? 60} seconds before generating another game.`)
         } else {
           throw new Error(data.error || 'Something went wrong')
         }

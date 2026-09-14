@@ -7,6 +7,7 @@ import BulkWordReview from '@/components/BulkWordReview';
 type FlaggedWord = { word: string; reason: string };
 
 type CreatedGame = { id: string; title: string; gameType: string };
+type FailedGame = { title: string; gameType: string; error: string };
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -45,6 +46,7 @@ export default function BulkCreatePage() {
 
   // Step 5 — results
   const [createdGames, setCreatedGames] = useState<CreatedGame[]>([]);
+  const [failures, setFailures] = useState<FailedGame[]>([]);
   const [allLinksCopied, setAllLinksCopied] = useState(false);
 
   // ── Derived ──────────────────────────────────────────────────────────────
@@ -64,7 +66,10 @@ export default function BulkCreatePage() {
     try {
       const res = await fetch('/api/extract-words', { method: 'POST', body: formData });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Extraction failed');
+      if (!res.ok) {
+        if (data.error === 'rate_limited') throw new Error(`Please wait ${data.retryAfterSeconds ?? 60} seconds before processing another file.`);
+        throw new Error(data.error || 'Extraction failed');
+      }
 
       setWords(data.words);
       setSummary(data.summary);
@@ -92,6 +97,7 @@ export default function BulkCreatePage() {
     setStep(4);
     setIsLoading(true);
     setError('');
+    setFailures([]);
 
     try {
       const res = await fetch('/api/bulk-generate', {
@@ -116,10 +122,16 @@ export default function BulkCreatePage() {
           setStep(3);
           return;
         }
+        if (data.error === 'rate_limited') {
+          setError(`Please wait ${data.retryAfterSeconds ?? 60} seconds before generating another batch.`);
+          setStep(3);
+          return;
+        }
         throw new Error(data.error || 'Generation failed');
       }
 
       setCreatedGames(data.games);
+      setFailures(data.failures ?? []);
       setStep(5);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Generation failed');
@@ -425,6 +437,13 @@ export default function BulkCreatePage() {
               Share these links with your child
             </p>
           </div>
+
+          {failures.length > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
+              <p className="font-semibold">{failures.length} game{failures.length === 1 ? '' : 's'} could not be created.</p>
+              <p className="mt-1">You can try generating those games again.</p>
+            </div>
+          )}
 
           {/* Copy all */}
           <button

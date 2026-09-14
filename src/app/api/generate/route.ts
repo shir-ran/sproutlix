@@ -3,6 +3,7 @@ import { generateWordScramble, generateMatchingCards, generateVocabularyQuiz, ge
 import { NextResponse } from 'next/server'
 import { FREE_GAME_LIMIT, PREMIUM_MONTHLY_LIMIT } from '@/lib/constants'
 import { type GenerateGameInput, validateGamePayload, validateGenerateInput } from '@/lib/game-validation'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 async function generateValidatedGame(input: GenerateGameInput) {
   let lastError = 'The model returned an invalid game';
@@ -31,6 +32,13 @@ export async function POST(request: Request) {
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    const rateLimit = checkRateLimit(`generate:${user.id}`, 10, 60_000)
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: 'rate_limited', retryAfterSeconds: rateLimit.retryAfterSeconds },
+        { status: 429, headers: { 'Retry-After': String(rateLimit.retryAfterSeconds) } }
+      )
     }
 
     const { data: profile } = await supabase

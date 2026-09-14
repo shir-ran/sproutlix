@@ -7,6 +7,7 @@ import {
 import {groupWords} from '@/lib/bulkgemini';
 import { validateGamePayload, validateWordGroups, TRANSLATION_LANGUAGES } from '@/lib/game-validation';
 import { FREE_GAME_LIMIT } from '@/lib/constants';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const MAX_WORDS_PER_BULK_REQUEST = 500;
 
@@ -17,6 +18,13 @@ export async function POST(request: Request) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const rateLimit = checkRateLimit(`bulk-generate:${user.id}`, 3, 60_000);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: 'rate_limited', retryAfterSeconds: rateLimit.retryAfterSeconds },
+      { status: 429, headers: { 'Retry-After': String(rateLimit.retryAfterSeconds) } }
+    );
   }
 
   const body = await request.json();

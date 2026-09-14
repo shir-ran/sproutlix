@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { extractWordsFromImage, extractWordsFromText } from '@/lib/bulkgemini';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -10,6 +11,13 @@ export async function POST(request: Request) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const rateLimit = checkRateLimit(`extract-words:${user.id}`, 6, 60_000);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: 'rate_limited', retryAfterSeconds: rateLimit.retryAfterSeconds },
+      { status: 429, headers: { 'Retry-After': String(rateLimit.retryAfterSeconds) } }
+    );
   }
 
   const formData = await request.formData();
