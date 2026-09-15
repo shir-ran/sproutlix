@@ -47,20 +47,30 @@ export default function CreateGamePage() {
     setIsLoading(true)
     setError('')
 
-    var sentences: Array<{ sentence: string; correct_answer: string }> = [];
+    let sentences: Array<{ sentence: string; correct_answer: string }> = [];
 
     if (gameType === 'fill_blank') {
       sentences = sentencesRaw
       .split('\n')
       .map(line => line.trim())
-      .filter(line => line.includes(' - '))
       .map(line => {
-        const dashIndex = line.lastIndexOf(' - ');
+        // Accept a normal hyphen and the common en/em dash variants.
+        const match = line.match(/^(.*)\s+[-–—]\s+(.+)$/);
+        if (!match) return null;
         return {
-          sentence: line.slice(0, dashIndex).trim(),
-          correct_answer: line.slice(dashIndex + 3).trim(),
+          sentence: match[1].trim(),
+          correct_answer: match[2].trim(),
         };
-      });
+      })
+      .filter((sentence): sentence is { sentence: string; correct_answer: string } =>
+        sentence !== null && sentence.sentence.includes('___') && sentence.correct_answer.length > 0
+      );
+
+      if (sentences.length < 3) {
+        setError('We could not read three valid sentences. Use one sentence per line, with ___ for the blank and a hyphen before the answer: My ___ is blue - book');
+        setIsLoading(false);
+        return;
+      }
     } 
 
     try {
