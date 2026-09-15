@@ -76,6 +76,8 @@ export async function POST(request: Request) {
       }
     }
 
+    console.info(request.json);
+
     const inputResult = validateGenerateInput(await request.json())
     if (!inputResult.success) return NextResponse.json({ error: inputResult.error }, { status: 400 })
     const { title, translationLanguage, instructions, wrongMessage, finishedMessage, gameType } = inputResult.data
