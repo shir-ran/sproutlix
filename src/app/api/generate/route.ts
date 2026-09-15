@@ -77,12 +77,12 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    console.info(JSON.stringify({
-      event: 'generate_request',
-      gameType: body?.gameType,
-      hasWordList: Boolean(body?.wordList),
-      sentenceCount: Array.isArray(body?.sentences) ? body.sentences.length : 0,
-    }));
+    // console.info(JSON.stringify({
+    //   event: 'generate_request',
+    //   gameType: body?.gameType,
+    //   hasWordList: Boolean(body?.wordList),
+    //   sentenceCount: Array.isArray(body?.sentences) ? body.sentences.length : 0,
+    // }));
 
     const inputResult = validateGenerateInput(body)
     if (!inputResult.success) return NextResponse.json({ error: inputResult.error }, { status: 400 })

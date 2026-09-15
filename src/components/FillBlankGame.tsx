@@ -83,6 +83,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
   const [wrongToast, setWrongToast] = useState(false);
 
   const current = items[currentIndex];
+  const isExplanationRTL = current.explanation ? /[\u0591-\u08FF\u0600-\u06FF]/.test(current.explanation) : false;
 
   // Shuffle options once per question
   const options = useMemo(() => {
@@ -242,6 +243,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
         {selected && current.explanation && (
           <div
             id="fill-blank-explanation"
+            dir={isExplanationRTL ? 'rtl' : 'ltr'}
             style={{
               background: '#fefce8',
               border: '1px solid #fde047',
@@ -252,9 +254,10 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
               alignSelf: 'center',
               color: '#713f12',
               fontSize: '0.85rem',
+              textAlign: isExplanationRTL ? 'right' : 'left',
             }}
           >
-            💡 {current.explanation}
+            {isExplanationRTL ? '💡' : '💡'} {current.explanation}
           </div>
         )}
 
