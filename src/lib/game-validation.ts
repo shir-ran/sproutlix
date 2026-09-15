@@ -65,9 +65,19 @@ export function validateGenerateInput(body: unknown): ValidationResult<GenerateG
     return { success: false, error: 'Invalid fill-in-the-blank sentences' };
   }
   const gameType = body.gameType as GameType;
-  if ((gameType === 'word_scramble' || gameType === 'matching_cards' || (gameType === 'quiz' && quizMode === 'vocabulary')) && !wordList.data) return { success: false, error: 'wordList is required for this game type' };
-  if (gameType === 'quiz' && quizMode === 'grammar' && !sampleQA.data) return { success: false, error: 'sampleQA is required for grammar quizzes' };
-  if (gameType === 'fill_blank' && (sentences.length < 3 || !sentences.every((item) => (item as { sentence: string }).sentence.includes('___')))) return { success: false, error: 'Provide at least three sentences, each with one blank (___)' };
+  if ((gameType === 'word_scramble' || gameType === 'matching_cards' || (gameType === 'quiz' && quizMode === 'vocabulary')) && !wordList.data) {
+    console.log('Game validation:', { gameType, wordList, quizMode });
+    return { success: false, error: 'wordList is required for this game type' };
+  }
+  if (gameType === 'quiz' && quizMode === 'grammar' && !sampleQA.data) {
+    console.log('Game validation:', { gameType, sampleQA, quizMode });
+    return { success: false, error: 'sampleQA is required for grammar quizzes' };
+  }
+  if (gameType === 'fill_blank' && (sentences.length < 3 || !sentences.every((item) => (item as { sentence: string }).sentence.includes('___')))) {
+    console.log('Game validation:', { gameType, sentences });
+    return { success: false, error: 'Provide at least three sentences, each with one blank (___)' };
+  }
+
   return { success: true, data: { title: title.data, wordList: wordList.data, translationLanguage: body.translationLanguage as GenerateGameInput['translationLanguage'], instructions: instructions.data, wrongMessage: wrongMessage.data, finishedMessage: finishedMessage.data, gameType, quizMode, sampleQA: sampleQA.data, questionCount, sentences: sentences as GenerateGameInput['sentences'] } };
 }
 
