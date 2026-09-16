@@ -54,11 +54,14 @@ export default function CreateGamePage() {
       .split('\n')
       .map(line => line.trim())
       .map(line => {
-        // Accept a normal hyphen and the common en/em dash variants.
-        const match = line.match(/^(.*)\s+[-–—]\s+(.+)$/);
+        // Use the last hyphen-like character as the answer separator. Spaces
+        // around it are optional, so both "___ - answer" and "_ -answer" work.
+        const match = line.match(/^(.*)[-–—]\s*(\S(?:.*\S)?)\s*$/);
         if (!match) return null;
         return {
-          sentence: match[1].trim(),
+          // The game generator uses three underscores internally; accept any
+          // run of underscores from the user and normalize it before send.
+          sentence: match[1].trim().replace(/_+/g, '___'),
           correct_answer: match[2].trim(),
         };
       })
@@ -67,7 +70,7 @@ export default function CreateGamePage() {
       );
 
       if (sentences.length < 3) {
-        setError('We could not read three valid sentences. Use one sentence per line, with ___ for the blank and a hyphen before the answer: My ___ is blue - book');
+        setError('We could not read three valid sentences. Use one sentence per line: add one or more underscores for the blank, then a dash and the answer. Spaces around the dash are optional. Example: This is _ skirt.-my');
         setIsLoading(false);
         return;
       }
@@ -287,12 +290,12 @@ export default function CreateGamePage() {
               Sentences
             </label>
             <p className="text-xs text-gray-400">
-              One sentence per line. Use ___ for the blank and separate the correct answer with a dash.
+              One sentence per line. Use one or more underscores for the blank, then add a dash and the answer. Spaces around the dash are optional.
             </p>
             <textarea
               value={sentencesRaw}
               onChange={e => setSentencesRaw(e.target.value)}
-              placeholder={`The cat sat ___ the mat. - on\nShe ___ to school every day. - walks\nThe book is ___ the table. - under`}
+              placeholder={`The cat sat _ the mat.-on\nShe __ to school every day. - walks\nThe book is ___ the table. -under`}
               rows={6}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none text-sm"
             />

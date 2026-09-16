@@ -28,6 +28,7 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0;
 const hasOnlyStrings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => isNonEmptyString(item));
+const normalizeBlank = (sentence: string) => sentence.replace(/_+/g, '___');
 
 function text(value: unknown, field: string, required = false): ValidationResult<string> {
   if (value === undefined || value === null) {
@@ -73,12 +74,12 @@ export function validateGenerateInput(body: unknown): ValidationResult<GenerateG
     console.log('Game validation:', { gameType, sampleQA, quizMode });
     return { success: false, error: 'sampleQA is required for grammar quizzes' };
   }
-  if (gameType === 'fill_blank' && (sentences.length < 3 || !sentences.every((item) => (item as { sentence: string }).sentence.includes('___')))) {
+  if (gameType === 'fill_blank' && (sentences.length < 3 || !sentences.every((item) => /_+/.test((item as { sentence: string }).sentence)))) {
     console.log('Game validation:', { gameType, sentences });
     return { success: false, error: 'Provide at least three sentences, each with one blank (___)' };
   }
 
-  return { success: true, data: { title: title.data, wordList: wordList.data, translationLanguage: body.translationLanguage as GenerateGameInput['translationLanguage'], instructions: instructions.data, wrongMessage: wrongMessage.data, finishedMessage: finishedMessage.data, gameType, quizMode, sampleQA: sampleQA.data, questionCount, sentences: sentences as GenerateGameInput['sentences'] } };
+  return { success: true, data: { title: title.data, wordList: wordList.data, translationLanguage: body.translationLanguage as GenerateGameInput['translationLanguage'], instructions: instructions.data, wrongMessage: wrongMessage.data, finishedMessage: finishedMessage.data, gameType, quizMode, sampleQA: sampleQA.data, questionCount, sentences: (sentences as GenerateGameInput['sentences']).map((sentence) => ({ ...sentence, sentence: normalizeBlank(sentence.sentence) })) } };
 }
 
 export function validateGamePayload(payload: unknown, expectedType: GameType, quizMode?: 'vocabulary' | 'grammar'): ValidationResult<Record<string, unknown>> {
