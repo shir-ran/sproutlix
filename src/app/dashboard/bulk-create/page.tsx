@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import BulkWordReview from '@/components/BulkWordReview';
+import { DEFAULT_QUESTION_COUNT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants';
 
 type FlaggedWord = { word: string; reason: string };
 
@@ -41,7 +42,7 @@ export default function BulkCreatePage() {
   // Step 3 — config
   const [titlePrefix, setTitlePrefix] = useState('');
   const [gameTypes, setGameTypes] = useState<string[]>(['word_scramble', 'matching_cards']);
-  const [wordsPerGame, setWordsPerGame] = useState(10);
+  const [wordsPerGame, setWordsPerGame] = useState(DEFAULT_QUESTION_COUNT);
   const [translationLanguage, setTranslationLanguage] = useState('Hebrew');
 
   // Step 5 — results
@@ -310,7 +311,7 @@ export default function BulkCreatePage() {
               Game Title Prefix
             </label>
             <p className="text-xs text-gray-400">
-              Games will be named: "[Prefix] — Word Scramble 1", "[Prefix] — Matching Cards 2", etc.
+              Games will be named: &quot;[Prefix] — Word Scramble 1&quot;, &quot;[Prefix] — Matching Cards 2&quot;, etc.
             </p>
             <input
               type="text"
@@ -348,13 +349,13 @@ export default function BulkCreatePage() {
           {/* Words per game */}
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
-              Words per Game
+              Questions / Items per Game
             </label>
             <div className="flex items-center gap-4">
               <input
                 type="range"
-                min={6}
-                max={20}
+                min={MIN_QUESTION_COUNT}
+                max={MAX_QUESTION_COUNT}
                 value={wordsPerGame}
                 onChange={e => setWordsPerGame(Number(e.target.value))}
                 className="flex-1 accent-green-600"
@@ -364,8 +365,8 @@ export default function BulkCreatePage() {
               </span>
             </div>
             <div className="flex justify-between text-xs text-gray-400">
-              <span>6 min</span>
-              <span>20 max</span>
+              <span>{MIN_QUESTION_COUNT} min</span>
+              <span>{MAX_QUESTION_COUNT} max</span>
             </div>
           </div>
 
@@ -414,7 +415,7 @@ export default function BulkCreatePage() {
             <div>
               <p className="text-xl font-bold text-gray-800">Creating your games...</p>
               <p className="text-gray-500 mt-1">
-                This may take a minute. Please don't close this page.
+                This may take a minute. Please don&apos;t close this page.
               </p>
             </div>
             <svg className="animate-spin h-10 w-10 mx-auto text-green-600" viewBox="0 0 24 24" fill="none">

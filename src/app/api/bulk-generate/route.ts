@@ -6,7 +6,7 @@ import {
 } from '@/lib/gemini';
 import {groupWords} from '@/lib/bulkgemini';
 import { prepareGamePayload, validateGamePayload, validateWordGroups, TRANSLATION_LANGUAGES } from '@/lib/game-validation';
-import { FREE_GAME_LIMIT } from '@/lib/constants';
+import { FREE_GAME_LIMIT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 const MAX_WORDS_PER_BULK_REQUEST = 500;
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     translationLanguage, // string
   } = body;
 
-  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(gameTypes) || gameTypes.length === 0 || !gameTypes.every((type) => type === 'word_scramble' || type === 'matching_cards') || !Number.isInteger(wordsPerGame) || wordsPerGame < 3 || wordsPerGame > 50 || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
+  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(gameTypes) || gameTypes.length === 0 || !gameTypes.every((type) => type === 'word_scramble' || type === 'matching_cards') || !Number.isInteger(wordsPerGame) || wordsPerGame < MIN_QUESTION_COUNT || wordsPerGame > MAX_QUESTION_COUNT || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
 
@@ -92,9 +92,9 @@ export async function POST(request: Request) {
       try {
         for (let attempt = 1; attempt <= 2; attempt++) {
           const candidate = gameType === 'word_scramble'
-            ? await generateWordScramble(wordGroup.toString(), translationLanguage)
-            : await generateMatchingCards(wordGroup.toString(), translationLanguage);
-          const validation = validateGamePayload(prepareGamePayload(candidate, gameType), gameType);
+            ? await generateWordScramble(wordGroup.toString(), translationLanguage, wordsPerGame)
+            : await generateMatchingCards(wordGroup.toString(), translationLanguage, wordsPerGame);
+          const validation = validateGamePayload(prepareGamePayload(candidate, gameType), gameType, undefined, wordsPerGame);
           if (validation.success) {
             payload = validation.data;
             break;

@@ -7,6 +7,7 @@ import CopyLinkButton from './CopyLinkButton'
 import DeleteGameButton from './DeleteGameButton'
 import TogglePublicButton from './TogglePublicButton'
 import EditGameButton from './EditGameButton';
+import { MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 
 interface Game {
   id: string
@@ -17,6 +18,8 @@ interface Game {
   is_public: boolean
   created_at: string
   user_id: string
+  target_age: number | null
+  play_count: number
 }
 
 interface Props {
@@ -25,6 +28,7 @@ interface Props {
   q: string
   language: string
   game_type: string
+  target_age: string
   myGames: Game[]
   publicGames: Game[]
   gameCount: number
@@ -51,7 +55,7 @@ const GAME_TYPE_OPTIONS = [
 ]
 
 export default function DashboardTabs({
-  tab, sort, q, language, game_type, myGames, publicGames,
+  tab, sort, q, language, game_type, target_age, myGames, publicGames,
   gameCount, gamesRemaining, isAtLimit, page, hasMoreMyGames, hasMorePublicGames
 }: Props) {
   const router = useRouter()
@@ -60,6 +64,7 @@ export default function DashboardTabs({
   const [searchInput, setSearchInput] = useState(q)
   const [selectedLanguage, setSelectedLanguage] = useState(language)
   const [selectedType, setSelectedType] = useState(game_type)
+  const [selectedAge, setSelectedAge] = useState(target_age)
   const currentPage = Number(page) || 1
 
   function buildUrl(overrides: Record<string, string>, nextPage = 1) {
@@ -69,12 +74,13 @@ export default function DashboardTabs({
     params.set('q', overrides.q ?? q)
     params.set('language', overrides.language ?? language)
     params.set('game_type', overrides.game_type ?? game_type)
+    params.set('target_age', overrides.target_age ?? target_age)
     params.set('page', String(overrides.page ?? nextPage))
     return `${pathname}?${params.toString()}`
   }
 
   function handleSearch() {
-    router.push(buildUrl({ tab: 'public', q: searchInput, language: selectedLanguage, game_type: selectedType }, 1))
+    router.push(buildUrl({ tab: 'public', q: searchInput, language: selectedLanguage, game_type: selectedType, target_age: selectedAge }, 1))
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -252,14 +258,15 @@ export default function DashboardTabs({
               >
                 Search
               </button>
-              {(q || language || game_type) && (
+              {(q || language || game_type || target_age) && (
                 <button
                   id="clear-filters"
                   onClick={() => {
                     setSearchInput('')
                     setSelectedLanguage('')
                     setSelectedType('')
-                    router.push(buildUrl({ tab: 'public', q: '', language: '', game_type: '' }, 1))
+                    setSelectedAge('')
+                    router.push(buildUrl({ tab: 'public', q: '', language: '', game_type: '', target_age: '' }, 1))
                   }}
                   className="bg-red-50 hover:bg-red-100 text-red-600 font-medium px-3 py-2.5 rounded-xl text-sm transition-colors border border-red-200"
                 >
@@ -280,6 +287,22 @@ export default function DashboardTabs({
                 <option value="">All languages</option>
                 {LANGUAGE_OPTIONS.map(l => (
                   <option key={l} value={l}>{l}</option>
+                ))}
+              </select>
+
+              {/* Recommended age filter */}
+              <select
+                id="target-age-filter"
+                value={selectedAge}
+                onChange={e => setSelectedAge(e.target.value)}
+                className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+              >
+                <option value="">All ages</option>
+                {Array.from(
+                  { length: MAX_RECOMMENDED_AGE - MIN_RECOMMENDED_AGE + 1 },
+                  (_, index) => MIN_RECOMMENDED_AGE + index
+                ).map(age => (
+                  <option key={age} value={age}>Age {age}</option>
                 ))}
               </select>
 
@@ -353,6 +376,11 @@ function GameCard({ game, showControls }: { game: Game; showControls: boolean })
           <span className="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded-full font-medium">
             {game.translation_language}
           </span>
+          {game.target_age !== null && (
+            <span className="text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded-full font-medium">
+              Age {game.target_age}
+            </span>
+          )}
         </div>
       </div>
 
@@ -361,6 +389,12 @@ function GameCard({ game, showControls }: { game: Game; showControls: boolean })
           day: 'numeric', month: 'short', year: 'numeric'
         })}
       </p>
+
+      {!showControls && (
+        <p id={`game-plays-${game.id}`} className="text-xs font-medium text-gray-500">
+          ▶ Played {game.play_count ?? 0} {(game.play_count ?? 0) === 1 ? 'time' : 'times'}
+        </p>
+      )}
 
       {/* Action buttons */}
       <div id={`game-actions-${game.id}`} className="flex gap-2 pt-1 flex-wrap">
@@ -374,7 +408,7 @@ function GameCard({ game, showControls }: { game: Game; showControls: boolean })
         {showControls && (
           <>
             <EditGameButton gameId={game.id} />
-            <TogglePublicButton gameId={game.id} isPublic={game.is_public} />
+            <TogglePublicButton gameId={game.id} isPublic={game.is_public} targetAge={game.target_age} />
             <DeleteGameButton gameId={game.id} />
           </>
         )}

@@ -2,6 +2,24 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Database migration
+
+Before running this version, apply the SQL in
+`supabase/migrations/202609270001_add_game_age_and_play_count.sql` in the
+Supabase SQL editor (or run `supabase db push` if this project is linked with
+the Supabase CLI). It adds:
+
+- nullable `games.target_age` (`smallint`, ages 3–18),
+- `games.play_count` (`bigint`, default `0`, never negative),
+- an index for public-game age searches, and
+- an atomic `increment_game_play_count` function available to anonymous and
+  authenticated players.
+
+The migration deliberately does not add an anonymous UPDATE RLS policy. Game
+owners continue to use the existing owner-only UPDATE policy; the
+`SECURITY DEFINER` function exposes only the single counter increment needed by
+the public play page.
+
 First, run the development server:
 
 ```bash

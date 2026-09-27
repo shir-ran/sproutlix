@@ -4,6 +4,7 @@ import WordScrambleGame from '@/components/WordScrambleGame'
 import MatchingCardsGame from '@/components/MatchingCardsGame'
 import QuizGame from '@/components/QuizGame'
 import FillBlankGame from '@/components/FillBlankGame'
+import PlayCounter from '@/components/PlayCounter'
 
 interface PlayPageProps {
   params: Promise<{ id: string }>
@@ -25,6 +26,7 @@ export default async function PlayPage({ params }: PlayPageProps) {
 
   return (
       <main>
+        <PlayCounter gameId={id} />
         {game.game_type === 'matching_cards' ? (
           <MatchingCardsGame
             payload={game.payload}

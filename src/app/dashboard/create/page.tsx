@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { DEFAULT_QUESTION_COUNT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants'
 
 export default function CreateGamePage() {
   const router = useRouter()
@@ -24,7 +25,7 @@ export default function CreateGamePage() {
   // Quiz specific
   const [quizMode, setQuizMode] = useState<'vocabulary' | 'grammar'>('vocabulary')
   const [sampleQA, setSampleQA] = useState('')
-  const [questionCount, setQuestionCount] = useState(8)
+  const [questionCount, setQuestionCount] = useState(DEFAULT_QUESTION_COUNT)
 
   // Fill in the blank specific
   const [sentencesRaw, setSentencesRaw] = useState('');
@@ -187,6 +188,36 @@ export default function CreateGamePage() {
           </select>
         </div>
 
+        {/* Number of items — applies to every game type */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Number of Questions
+          </label>
+          <p className="text-xs text-gray-400">
+            Optional — each new game uses {DEFAULT_QUESTION_COUNT} by default.
+          </p>
+          <div id="question-count-selector" className="flex items-center gap-4">
+            <input
+              type="range"
+              min={MIN_QUESTION_COUNT}
+              max={MAX_QUESTION_COUNT}
+              value={questionCount}
+              onChange={e => setQuestionCount(Number(e.target.value))}
+              className="flex-1 accent-green-600"
+            />
+            <span
+              id="question-count-display"
+              className="w-10 text-center font-black text-xl text-green-700"
+            >
+              {questionCount}
+            </span>
+          </div>
+          <div className="flex justify-between text-xs text-gray-400 px-0.5">
+            <span>{MIN_QUESTION_COUNT} min</span>
+            <span>{MAX_QUESTION_COUNT} max</span>
+          </div>
+        </div>
+
         {/* ── Quiz mode toggle (only shown for quiz type) ── */}
         {gameType === 'quiz' && (
           <div className="space-y-2">
@@ -255,31 +286,6 @@ export default function CreateGamePage() {
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">
-                Number of Questions to Generate
-              </label>
-              <div id="question-count-selector" className="flex items-center gap-4">
-                <input
-                  type="range"
-                  min={6}
-                  max={16}
-                  value={questionCount}
-                  onChange={e => setQuestionCount(Number(e.target.value))}
-                  className="flex-1 accent-green-600"
-                />
-                <span
-                  id="question-count-display"
-                  className="w-10 text-center font-black text-xl text-green-700"
-                >
-                  {questionCount}
-                </span>
-              </div>
-              <div className="flex justify-between text-xs text-gray-400 px-0.5">
-                <span>6 min</span>
-                <span>16 max</span>
-              </div>
-            </div>
           </>
         )}
 

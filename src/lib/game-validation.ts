@@ -1,3 +1,6 @@
+import { DEFAULT_QUESTION_COUNT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants';
+import { scrambleLetters } from '@/lib/game-randomization';
+
 export const GAME_TYPES = ['word_scramble', 'matching_cards', 'quiz', 'fill_blank'] as const;
 export const TRANSLATION_LANGUAGES = ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'] as const;
 
@@ -72,8 +75,8 @@ export function validateGenerateInput(body: unknown): ValidationResult<GenerateG
   if (!TRANSLATION_LANGUAGES.includes(body.translationLanguage as GenerateGameInput['translationLanguage'])) return { success: false, error: 'Invalid translation language' };
   const quizMode = body.quizMode === 'grammar' ? 'grammar' : body.quizMode === 'vocabulary' || body.quizMode === undefined ? 'vocabulary' : null;
   if (!quizMode) return { success: false, error: 'Invalid quiz mode' };
-  const questionCount = typeof body.questionCount === 'number' ? body.questionCount : 12;
-  if (!Number.isInteger(questionCount) || questionCount < 6 || questionCount > 16) return { success: false, error: 'questionCount must be between 6 and 16' };
+  const questionCount = typeof body.questionCount === 'number' ? body.questionCount : DEFAULT_QUESTION_COUNT;
+  if (!Number.isInteger(questionCount) || questionCount < MIN_QUESTION_COUNT || questionCount > MAX_QUESTION_COUNT) return { success: false, error: `questionCount must be between ${MIN_QUESTION_COUNT} and ${MAX_QUESTION_COUNT}` };
   const sampleQA = text(body.sampleQA, 'sampleQA');
   if (!sampleQA.success) return sampleQA;
   const sentences = body.sentences === undefined ? [] : body.sentences;
@@ -97,8 +100,7 @@ export function validateGenerateInput(body: unknown): ValidationResult<GenerateG
   return { success: true, data: { title: title.data, wordList: wordList.data, translationLanguage: body.translationLanguage as GenerateGameInput['translationLanguage'], instructions: instructions.data, wrongMessage: wrongMessage.data, finishedMessage: finishedMessage.data, gameType, quizMode, sampleQA: sampleQA.data, questionCount, sentences: (sentences as GenerateGameInput['sentences']).map((sentence) => ({ ...sentence, sentence: normalizeBlank(sentence.sentence) })) } };
 }
 
-export function validateGamePayload(payload: unknown, expectedType: GameType, quizMode?: 'vocabulary' | 'grammar'): ValidationResult<Record<string, unknown>> {
-  const expectedItemCount = expectedType === 'quiz' && quizMode === 'grammar' ? undefined : 12;
+export function validateGamePayload(payload: unknown, expectedType: GameType, quizMode?: 'vocabulary' | 'grammar', expectedItemCount?: number): ValidationResult<Record<string, unknown>> {
   if (!isRecord(payload) || payload.game_type !== expectedType || !isNonEmptyString(payload.subject) || !Array.isArray(payload.items) || payload.items.length < 1 || payload.items.length > 50) return { success: false, error: 'Model returned an incomplete game payload' };
   if (expectedItemCount && payload.items.length !== expectedItemCount) return { success: false, error: `Game must contain exactly ${expectedItemCount} items` };
   const idsAreSequential = payload.items.every((item, index) => isRecord(item) && item.id === index + 1);
@@ -143,4 +145,3 @@ export function validateWordGroups(groups: unknown, words: string[]): Validation
   if (expected.length !== actual.length || expected.some((word, index) => word !== actual[index])) return { success: false, error: 'Word groups must include every submitted word exactly once' };
   return { success: true, data: groups };
 }
-import { scrambleLetters } from '@/lib/game-randomization';

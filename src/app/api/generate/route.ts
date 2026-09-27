@@ -9,15 +9,15 @@ async function generateValidatedGame(input: GenerateGameInput) {
   let lastError = 'The model returned an invalid game';
   for (let attempt = 1; attempt <= 2; attempt++) {
     const payload = input.gameType === 'matching_cards'
-      ? await generateMatchingCards(input.wordList, input.translationLanguage)
+      ? await generateMatchingCards(input.wordList, input.translationLanguage, input.questionCount)
       : input.gameType === 'quiz' && input.quizMode === 'grammar'
         ? await generateGrammarQuiz(input.title, input.sampleQA, input.questionCount, input.translationLanguage)
         : input.gameType === 'quiz'
-          ? await generateVocabularyQuiz(input.title, input.wordList, input.translationLanguage)
+          ? await generateVocabularyQuiz(input.title, input.wordList, input.translationLanguage, input.questionCount)
           : input.gameType === 'fill_blank'
-            ? await generateFillBlank(input.title, input.sentences, input.translationLanguage)
-            : await generateWordScramble(input.wordList, input.translationLanguage);
-    const validation = validateGamePayload(prepareGamePayload(payload, input.gameType), input.gameType, input.quizMode);
+            ? await generateFillBlank(input.title, input.sentences, input.translationLanguage, input.questionCount)
+            : await generateWordScramble(input.wordList, input.translationLanguage, input.questionCount);
+    const validation = validateGamePayload(prepareGamePayload(payload, input.gameType), input.gameType, input.quizMode, input.questionCount);
     if (validation.success) return validation.data;
     lastError = validation.error;
     console.warn(JSON.stringify({ event: 'invalid_game_payload', attempt, gameType: input.gameType, error: validation.error }));

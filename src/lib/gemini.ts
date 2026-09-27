@@ -64,14 +64,14 @@ const CHILD_SAFE = `You are a children's English language learning game generato
 
 // ── Game generators ───────────────────────────────────────────────────────────
 
-export async function generateWordScramble(wordList: string, translationLanguage: string) {
+export async function generateWordScramble(wordList: string, translationLanguage: string, questionCount: number) {
   const prompt = `
 ${CHILD_SAFE}
 
 Given this word list: ${wordList}
 Translation language: ${translationLanguage}
 
-Create exactly 12 items. If the list has fewer than 12 words, add similar words at the same vocabulary level; if it has more, choose the 12 most useful words.
+Create exactly ${questionCount} items. If the list has fewer than ${questionCount} words, add similar words at the same vocabulary level; if it has more, choose the ${questionCount} most useful words.
 Generate the educational content for a word scramble game. For each word:
 1. Keep correct_answer as the original English word (lowercase)
 2. Provide a translation clue in ${translationLanguage}
@@ -90,21 +90,21 @@ ${JSON_RULES}
 }
 
 Rules:
-- Return exactly 12 items
+- Return exactly ${questionCount} items
 - clue must be the ${translationLanguage} translation
 `;
   return await callGemini(prompt);
 }
 
-export async function generateMatchingCards(wordList: string, translationLanguage: string) {
+export async function generateMatchingCards(wordList: string, translationLanguage: string, questionCount: number) {
   const prompt = `
 ${CHILD_SAFE}
 
 Given this word list: ${wordList}
 Translation language: ${translationLanguage}
 
-Generate a matching cards game with exactly 12 pairs.
-If the word list has fewer than 12 items, add related words to reach 12. If it has more, select the 12 most useful words.
+Generate a matching cards game with exactly ${questionCount} pairs.
+If the word list has fewer than ${questionCount} items, add related words to reach ${questionCount}. If it has more, select the ${questionCount} most useful words.
 Do not create IDs; the application assigns them reliably.
 
 ${JSON_RULES}
@@ -120,7 +120,7 @@ ${JSON_RULES}
 }
 
 Rules:
-- Return exactly 12 items
+- Return exactly ${questionCount} items
 - translation must be in ${translationLanguage}
 `;
   return await callGemini(prompt);
@@ -129,7 +129,8 @@ Rules:
 export async function generateVocabularyQuiz(
   topic: string,
   wordList: string,
-  translationLanguage: string
+  translationLanguage: string,
+  questionCount: number
 ) {
   const prompt = `
 ${CHILD_SAFE}
@@ -142,7 +143,7 @@ Generate a multiple choice vocabulary quiz. For each word/phrase:
 1. The question is the English word or phrase
 2. The correct answer is its ${translationLanguage} translation
 3. Generate 3 plausible wrong answers in ${translationLanguage}
-4. Return exactly 12 questions. If fewer than 12 words, add similar words; if more, select 12.
+4. Return exactly ${questionCount} questions. If fewer than ${questionCount} words, add similar words; if more, select ${questionCount}.
 5. Do not create IDs; the application assigns them reliably.
 
 ${JSON_RULES}
@@ -161,7 +162,7 @@ ${JSON_RULES}
 }
 
 Rules:
-- Return exactly 12 items
+- Return exactly ${questionCount} items
 - wrong_answers must have exactly 3 items
 - explanation is always null for vocabulary mode
 `;
@@ -211,7 +212,8 @@ ${JSON_RULES}
 export async function generateFillBlank(
   title: string,
   sentences: { sentence: string; correct_answer: string }[],
-  translationLanguage: string
+  translationLanguage: string,
+  questionCount: number
 ) {
   const prompt = `
 You are an expert ESL pedagogical assistant for the Sproutlix platform.
@@ -222,7 +224,7 @@ The parent provided these sentences (with ___ marking the blank):
 ${sentences.map((s, i) => `${i + 1}. "${s.sentence}" | Correct answer: "${s.correct_answer}"`).join('\n')}
 
 If the correct answer is grammatically wrong, correct it.
-Return exactly 12 sentences. If fewer than 12 were provided, generate similar sentences; if more, select the 12 most useful.
+Return exactly ${questionCount} sentences. If fewer than ${questionCount} were provided, generate similar sentences; if more, select the ${questionCount} most useful.
 
 For each sentence generate exactly 3 wrong answer options that:
 - Are plausible but clearly incorrect in context
@@ -244,7 +246,7 @@ ${JSON_RULES}
 }
 
 Rules:
-- Return exactly 12 items
+- Return exactly ${questionCount} items
 - wrong_answers must have exactly 3 items
 - explanation must be in ${translationLanguage}
 - Do not create IDs; the application assigns them reliably.

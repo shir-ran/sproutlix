@@ -1,17 +1,14 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import CopyLinkButton from '@/components/CopyLinkButton'
-import DeleteGameButton from '@/components/DeleteGameButton'
-import TogglePublicButton from '@/components/TogglePublicButton'
 import DashboardTabs from '../../components/DashboardTabs'
-import { FREE_GAME_LIMIT } from '@/lib/constants'
+import { FREE_GAME_LIMIT, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 
 const PAGE_SIZE = 12
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; sort?: string; q?: string; language?: string; game_type?: string; page?: string }>
+  searchParams: Promise<{ tab?: string; sort?: string; q?: string; language?: string; game_type?: string; target_age?: string; page?: string }>
 }) {
   const params = await searchParams
   const tab = params.tab ?? 'my'
@@ -19,6 +16,10 @@ export default async function DashboardPage({
   const q = params.q ?? ''
   const language = params.language ?? ''
   const game_type = params.game_type ?? ''
+  const requestedAge = Number(params.target_age ?? '')
+  const target_age = Number.isInteger(requestedAge) && requestedAge >= MIN_RECOMMENDED_AGE && requestedAge <= MAX_RECOMMENDED_AGE
+    ? String(requestedAge)
+    : ''
   const page = Math.max(1, Number(params.page ?? '1') || 1)
   const start = (page - 1) * PAGE_SIZE
   const end = start + PAGE_SIZE - 1
@@ -70,6 +71,7 @@ export default async function DashboardPage({
   if (q) publicQuery = publicQuery.ilike('title', `%${q}%`)
   if (language) publicQuery = publicQuery.eq('translation_language', language)
   if (game_type) publicQuery = publicQuery.eq('game_type', game_type)
+  if (target_age) publicQuery = publicQuery.eq('target_age', Number(target_age))
 
   const { data: publicGames, count: publicGamesCount } = await publicQuery.range(start, end)
   const hasMorePublicGames = (publicGamesCount ?? 0) > page * PAGE_SIZE
@@ -103,6 +105,7 @@ export default async function DashboardPage({
         q={q}
         language={language}
         game_type={game_type}
+        target_age={target_age}
         myGames={myGames || []}
         publicGames={publicGames || []}
         gameCount={gameCount}
