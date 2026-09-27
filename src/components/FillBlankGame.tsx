@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { motion } from 'framer-motion'
 import GameHeader from '@/components/GameHeader'
 import ProgressBar from '@/components/ProgressBar'
 import WrongToast from '@/components/WrongToast'
 import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
+import { shuffle } from '@/lib/game-randomization';
 
 type FillBlankItem = {
   id: number;
@@ -23,10 +23,6 @@ type Props = {
   finishedMessage?: string | null;
   title?: string | null;
 };
-
-function shuffleArray<T>(arr: T[]): T[] {
-  return [...arr].sort(() => Math.random() - 0.5);
-}
 
 // Splits the sentence into parts around the ___ blank
 function SentenceWithBlank({
@@ -74,10 +70,9 @@ function SentenceWithBlank({
 }
 
 export default function FillBlankGame({ payload, instructions, wrongMessage, finishedMessage, title }: Props) {
-  const items = payload.items;
+  const [items] = useState(() => shuffle(payload.items));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
-  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [finished, setFinished] = useState(false);
   const [showInstructions, setShowInstructions] = useState(!!instructions);
   const [wrongToast, setWrongToast] = useState(false);
@@ -87,15 +82,14 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
 
   // Shuffle options once per question
   const options = useMemo(() => {
-    return shuffleArray([current.correct_answer, ...current.wrong_answers]);
-  }, [currentIndex]);
+    return shuffle([current.correct_answer, ...current.wrong_answers]);
+  }, [current]);
 
   function handleSelect(option: string) {
     if (selected !== null) return; // already answered
 
     setSelected(option);
     const correct = option === current.correct_answer;
-    setIsCorrect(correct);
 
     if (!correct) {
       setWrongToast(true);
@@ -109,7 +103,6 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
     } else {
       setCurrentIndex((i) => i + 1);
       setSelected(null);
-      setIsCorrect(null);
     }
   }
 
@@ -127,7 +120,6 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
         onRestart={() => {
           setCurrentIndex(0)
           setSelected(null)
-          setIsCorrect(null)
           setFinished(false)
           if (instructions) setShowInstructions(true)
         }}
@@ -136,8 +128,6 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
   }
 
   // ── Game screen ──────────────────────────────────────────────────────────
-  const progress = ((currentIndex) / items.length) * 100;
-
   return (
     <>
       <GameHeader gameTitle={title || undefined} />

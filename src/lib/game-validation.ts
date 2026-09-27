@@ -30,6 +30,21 @@ const hasOnlyStrings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => isNonEmptyString(item));
 const normalizeBlank = (sentence: string) => sentence.replace(/_+/g, '___');
 
+/** Fill mechanical fields in code so the model only supplies educational content. */
+export function prepareGamePayload(payload: unknown, gameType: GameType): unknown {
+  if (!isRecord(payload) || !Array.isArray(payload.items)) return payload;
+  return {
+    ...payload,
+    items: payload.items.map((item, index) => {
+      if (!isRecord(item)) return item;
+      const withId = { ...item, id: index + 1 };
+      return gameType === 'word_scramble' && isNonEmptyString(item.correct_answer)
+        ? { ...withId, scrambled_letters: scrambleLetters(item.correct_answer) }
+        : withId;
+    }),
+  };
+}
+
 function text(value: unknown, field: string, required = false): ValidationResult<string> {
   if (value === undefined || value === null) {
     return required ? { success: false, error: `${field} is required` } : { success: true, data: '' };
@@ -83,9 +98,20 @@ export function validateGenerateInput(body: unknown): ValidationResult<GenerateG
 }
 
 export function validateGamePayload(payload: unknown, expectedType: GameType, quizMode?: 'vocabulary' | 'grammar'): ValidationResult<Record<string, unknown>> {
+  const expectedItemCount = expectedType === 'quiz' && quizMode === 'grammar' ? undefined : 12;
   if (!isRecord(payload) || payload.game_type !== expectedType || !isNonEmptyString(payload.subject) || !Array.isArray(payload.items) || payload.items.length < 1 || payload.items.length > 50) return { success: false, error: 'Model returned an incomplete game payload' };
+  if (expectedItemCount && payload.items.length !== expectedItemCount) return { success: false, error: `Game must contain exactly ${expectedItemCount} items` };
   const idsAreSequential = payload.items.every((item, index) => isRecord(item) && item.id === index + 1);
   if (!idsAreSequential) return { success: false, error: 'Game item IDs must be sequential' };
+  const itemKeys = payload.items.map((item) => {
+    if (!isRecord(item)) return '';
+    if (expectedType === 'word_scramble') return typeof item.correct_answer === 'string' ? item.correct_answer.trim().toLocaleLowerCase() : '';
+    if (expectedType === 'matching_cards') return typeof item.english === 'string' ? item.english.trim().toLocaleLowerCase() : '';
+    return typeof (expectedType === 'fill_blank' ? item.sentence : item.question) === 'string'
+      ? String(expectedType === 'fill_blank' ? item.sentence : item.question).trim().toLocaleLowerCase()
+      : '';
+  });
+  if (itemKeys.some((key) => !key) || new Set(itemKeys).size !== itemKeys.length) return { success: false, error: 'Game items must be unique' };
   for (const item of payload.items) {
     if (!isRecord(item)) return { success: false, error: 'Invalid game item' };
     if (expectedType === 'word_scramble') {
@@ -117,3 +143,4 @@ export function validateWordGroups(groups: unknown, words: string[]): Validation
   if (expected.length !== actual.length || expected.some((word, index) => word !== actual[index])) return { success: false, error: 'Word groups must include every submitted word exactly once' };
   return { success: true, data: groups };
 }
+import { scrambleLetters } from '@/lib/game-randomization';

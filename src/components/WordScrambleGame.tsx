@@ -6,6 +6,7 @@ import GameHeader from '@/components/GameHeader'
 import ProgressBar from '@/components/ProgressBar'
 import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
+import { scrambleLetters, shuffle } from '@/lib/game-randomization'
 
 
 interface GameItem {
@@ -30,17 +31,22 @@ interface Props {
 }
 
 export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage, title }: Props) {
+  const [items] = useState(() => shuffle(payload.items).map((item) => ({
+    ...item,
+    // Re-scramble at play time so each session gets a fresh letter order.
+    scrambled_letters: scrambleLetters(item.correct_answer),
+  })))
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selectedLetters, setSelectedLetters] = useState<{ letter: string; originalIndex: number }[]>([])
   const [availableLetters, setAvailableLetters] = useState<{ letter: string; originalIndex: number }[]>(
-    payload.items[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i }))
+    items[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i }))
   )
   const [result, setResult] = useState<'correct' | 'wrong' | null>(null)
   const [completedCount, setCompletedCount] = useState(0)
   const [finished, setFinished] = useState(false)
   const [showInstructions, setShowInstructions] = useState(!!instructions)
 
-  const currentItem = payload.items[currentIndex]
+  const currentItem = items[currentIndex]
 
   function selectLetter(letterObj: { letter: string; originalIndex: number }) {
     if (result) return
@@ -66,13 +72,13 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
 
   function nextWord() {
     const nextIndex = currentIndex + 1
-    if (nextIndex >= payload.items.length) {
+    if (nextIndex >= items.length) {
       setFinished(true)
       return
     }
     setCurrentIndex(nextIndex)
     setSelectedLetters([])
-    setAvailableLetters(payload.items[nextIndex].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i })))
+    setAvailableLetters(items[nextIndex].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i })))
     setResult(null)
   }
 
@@ -93,12 +99,12 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
       <FinishedScreen
         finishedMessage={finishedMessage}
         correctCount={completedCount}
-        totalItems={payload.items.length}
+        totalItems={items.length}
         showScore
         onRestart={() => {
           setCurrentIndex(0)
           setSelectedLetters([])
-          setAvailableLetters(payload.items[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i })))
+          setAvailableLetters(items[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i })))
           setResult(null)
           setCompletedCount(0)
           setFinished(false)
@@ -119,7 +125,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
       >
 
       {/* ── Progress bar ── */}
-      <ProgressBar currentIndex={currentIndex} totalItems={payload.items.length} />
+      <ProgressBar currentIndex={currentIndex} totalItems={items.length} />
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -309,7 +315,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
               >
                 {result === 'wrong'
                   ? '↺'
-                  : currentIndex + 1 >= payload.items.length
+                  : currentIndex + 1 >= items.length
                   ? '🏆'
                   : '→'}
               </button>

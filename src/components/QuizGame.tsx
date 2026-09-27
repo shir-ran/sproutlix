@@ -7,6 +7,7 @@ import ProgressBar from '@/components/ProgressBar'
 import WrongToast from '@/components/WrongToast'
 import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
+import { shuffle } from '@/lib/game-randomization'
 
 
 interface QuizItem {
@@ -32,25 +33,22 @@ interface Props {
   title?: string
 }
 
-function shuffle<T>(arr: T[]): T[] {
-  return [...arr].sort(() => Math.random() - 0.5)
-}
-
 function buildOptions(item: QuizItem): string[] {
   return shuffle([item.correct_answer, ...item.wrong_answers])
 }
 
 export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title }: Props) {
+  const [items] = useState(() => shuffle(payload.items))
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [options] = useState<string[][]>(() => payload.items.map(buildOptions))
+  const [options] = useState<string[][]>(() => items.map(buildOptions))
   const [selected, setSelected] = useState<string | null>(null)
   const [result, setResult] = useState<'correct' | 'wrong' | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
   const [finished, setFinished] = useState(false)
   const [showWrongToast, setShowWrongToast] = useState(false)
 
-  const currentItem = payload.items[currentIndex]
+  const currentItem = items[currentIndex]
   const currentOptions = options[currentIndex]
 
   function handleSelect(option: string) {
@@ -70,7 +68,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
 
   function handleNext() {
     const next = currentIndex + 1
-    if (next >= payload.items.length) {
+    if (next >= items.length) {
       setFinished(true)
       return
     }
@@ -106,7 +104,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
       <FinishedScreen
         finishedMessage={finishedMessage}
         correctCount={correctCount}
-        totalItems={payload.items.length}
+        totalItems={items.length}
         showScore
         onRestart={restartGame}
       />
@@ -132,7 +130,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
       <WrongToast show={showWrongToast} message={wrongMessage || ''} />
 
       {/* Progress bar — fixed at top */}
-      <ProgressBar currentIndex={currentIndex} totalItems={payload.items.length} />
+      <ProgressBar currentIndex={currentIndex} totalItems={items.length} />
 
       <div
         id="game-content"
@@ -225,7 +223,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
                     border: 'none',
                   }}
                 >
-                  {currentIndex + 1 >= payload.items.length ? '🏆' : '→'}
+                  {currentIndex + 1 >= items.length ? '🏆' : '→'}
                 </motion.button>
               )}
             </AnimatePresence>

@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { generateWordScramble, generateMatchingCards, generateVocabularyQuiz, generateGrammarQuiz, generateFillBlank } from '@/lib/gemini'
 import { NextResponse } from 'next/server'
 import { FREE_GAME_LIMIT, PREMIUM_MONTHLY_LIMIT } from '@/lib/constants'
-import { type GenerateGameInput, validateGamePayload, validateGenerateInput } from '@/lib/game-validation'
+import { type GenerateGameInput, prepareGamePayload, validateGamePayload, validateGenerateInput } from '@/lib/game-validation'
 import { checkRateLimit } from '@/lib/rate-limit'
 
 async function generateValidatedGame(input: GenerateGameInput) {
@@ -17,7 +17,7 @@ async function generateValidatedGame(input: GenerateGameInput) {
           : input.gameType === 'fill_blank'
             ? await generateFillBlank(input.title, input.sentences, input.translationLanguage)
             : await generateWordScramble(input.wordList, input.translationLanguage);
-    const validation = validateGamePayload(payload, input.gameType, input.quizMode);
+    const validation = validateGamePayload(prepareGamePayload(payload, input.gameType), input.gameType, input.quizMode);
     if (validation.success) return validation.data;
     lastError = validation.error;
     console.warn(JSON.stringify({ event: 'invalid_game_payload', attempt, gameType: input.gameType, error: validation.error }));

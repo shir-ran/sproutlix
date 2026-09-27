@@ -71,11 +71,11 @@ ${CHILD_SAFE}
 Given this word list: ${wordList}
 Translation language: ${translationLanguage}
 
-If the list has fewer than 12 words, add similar words at the same vocabulary level to reach 12.
-Generate a word scramble game. For each word:
+Create exactly 12 items. If the list has fewer than 12 words, add similar words at the same vocabulary level; if it has more, choose the 12 most useful words.
+Generate the educational content for a word scramble game. For each word:
 1. Keep correct_answer as the original English word (lowercase)
-2. Scramble the letters randomly (must not be in order)
-3. Provide a translation clue in ${translationLanguage}
+2. Provide a translation clue in ${translationLanguage}
+Do not create IDs or scrambled letters; the application creates those reliably.
 
 ${JSON_RULES}
 {
@@ -83,19 +83,15 @@ ${JSON_RULES}
   "subject": "Vocabulary: [topic based on the words]",
   "items": [
     {
-      "id": 1,
       "correct_answer": "elephant",
-      "scrambled_letters": ["p","h","e","n","l","a","t","e"],
       "clue": "פיל"
     }
   ]
 }
 
 Rules:
-- scrambled_letters must contain exactly the same letters as correct_answer
-- scrambled_letters must NOT be in the correct order
+- Return exactly 12 items
 - clue must be the ${translationLanguage} translation
-- id must be sequential starting from 1
 `;
   return await callGemini(prompt);
 }
@@ -107,8 +103,9 @@ ${CHILD_SAFE}
 Given this word list: ${wordList}
 Translation language: ${translationLanguage}
 
-Generate a matching cards game with a MINIMUM of 12 pairs.
-If the word list has fewer than 12 items, add related words to reach exactly 12. Use all words if more than 12.
+Generate a matching cards game with exactly 12 pairs.
+If the word list has fewer than 12 items, add related words to reach 12. If it has more, select the 12 most useful words.
+Do not create IDs; the application assigns them reliably.
 
 ${JSON_RULES}
 {
@@ -116,7 +113,6 @@ ${JSON_RULES}
   "subject": "Vocabulary: [topic based on the words]",
   "items": [
     {
-      "id": 1,
       "english": "elephant",
       "translation": "פיל"
     }
@@ -124,9 +120,8 @@ ${JSON_RULES}
 }
 
 Rules:
-- Minimum 12 items, no maximum
+- Return exactly 12 items
 - translation must be in ${translationLanguage}
-- id must be sequential starting from 1
 `;
   return await callGemini(prompt);
 }
@@ -147,7 +142,8 @@ Generate a multiple choice vocabulary quiz. For each word/phrase:
 1. The question is the English word or phrase
 2. The correct answer is its ${translationLanguage} translation
 3. Generate 3 plausible wrong answers in ${translationLanguage}
-4. If fewer than 12 words, add similar words to reach 12
+4. Return exactly 12 questions. If fewer than 12 words, add similar words; if more, select 12.
+5. Do not create IDs; the application assigns them reliably.
 
 ${JSON_RULES}
 {
@@ -156,7 +152,6 @@ ${JSON_RULES}
   "subject": "Vocabulary Quiz: ${topic}",
   "items": [
     {
-      "id": 1,
       "question": "elephant",
       "correct_answer": "פיל",
       "wrong_answers": ["כלב","חתול","סוס"],
@@ -166,9 +161,9 @@ ${JSON_RULES}
 }
 
 Rules:
+- Return exactly 12 items
 - wrong_answers must have exactly 3 items
 - explanation is always null for vocabulary mode
-- id must be sequential starting from 1
 `;
   return await callGemini(prompt);
 }
@@ -193,6 +188,7 @@ Generate exactly ${questionCount} questions. Each must be:
 3. Have a 100% grammatically correct answer
 4. Include a short explanation in ${translationLanguage} of why the correct answer is right
 5. Match the topic, style, and difficulty of the sample questions
+6. Do not create IDs; the application assigns them reliably.
 
 ${JSON_RULES}
 {
@@ -201,7 +197,6 @@ ${JSON_RULES}
   "subject": "Grammar Quiz: ${topic}",
   "items": [
     {
-      "id": 1,
       "question": "string",
       "correct_answer": "string",
       "wrong_answers": ["string","string","string"],
@@ -227,7 +222,7 @@ The parent provided these sentences (with ___ marking the blank):
 ${sentences.map((s, i) => `${i + 1}. "${s.sentence}" | Correct answer: "${s.correct_answer}"`).join('\n')}
 
 If the correct answer is grammatically wrong, correct it.
-If fewer than 12 sentences, generate similar sentences to reach 12.
+Return exactly 12 sentences. If fewer than 12 were provided, generate similar sentences; if more, select the 12 most useful.
 
 For each sentence generate exactly 3 wrong answer options that:
 - Are plausible but clearly incorrect in context
@@ -240,7 +235,6 @@ ${JSON_RULES}
   "subject": "[Vocabulary or Grammar]: [topic]",
   "items": [
     {
-      "id": 1,
       "sentence": "My sister always ___ pink clothes.",
       "correct_answer": "wears",
       "wrong_answers": ["wear","is wearing","worn"],
@@ -250,9 +244,10 @@ ${JSON_RULES}
 }
 
 Rules:
+- Return exactly 12 items
 - wrong_answers must have exactly 3 items
 - explanation must be in ${translationLanguage}
-- id must be sequential starting from 1
+- Do not create IDs; the application assigns them reliably.
 `;
   return await callGemini(prompt);
 }

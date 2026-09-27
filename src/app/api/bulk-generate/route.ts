@@ -5,7 +5,7 @@ import {
   generateMatchingCards,
 } from '@/lib/gemini';
 import {groupWords} from '@/lib/bulkgemini';
-import { validateGamePayload, validateWordGroups, TRANSLATION_LANGUAGES } from '@/lib/game-validation';
+import { prepareGamePayload, validateGamePayload, validateWordGroups, TRANSLATION_LANGUAGES } from '@/lib/game-validation';
 import { FREE_GAME_LIMIT } from '@/lib/constants';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
           const candidate = gameType === 'word_scramble'
             ? await generateWordScramble(wordGroup.toString(), translationLanguage)
             : await generateMatchingCards(wordGroup.toString(), translationLanguage);
-          const validation = validateGamePayload(candidate, gameType);
+          const validation = validateGamePayload(prepareGamePayload(candidate, gameType), gameType);
           if (validation.success) {
             payload = validation.data;
             break;

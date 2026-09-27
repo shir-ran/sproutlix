@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import GameHeader from '@/components/GameHeader'
-import ProgressBar from '@/components/ProgressBar'
 import WrongToast from '@/components/WrongToast'
 import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
+import { shuffle } from '@/lib/game-randomization'
 
 
 interface MatchItem {
@@ -39,10 +39,6 @@ interface CardState {
 }
 
 const PAIRS_PER_ROUND = 4
-
-function shuffle<T>(arr: T[]): T[] {
-  return [...arr].sort(() => Math.random() - 0.5)
-}
 
 function buildRound(items: MatchItem[]): { english: CardState[]; translation: CardState[] } {
   const english: CardState[] = shuffle(items.map(item => ({
@@ -79,8 +75,8 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
   })
 
   const [roundIndex, setRoundIndex] = useState(0)
-  const [englishCards, setEnglishCards] = useState<CardState[]>([])
-  const [translationCards, setTranslationCards] = useState<CardState[]>([])
+  const [englishCards, setEnglishCards] = useState<CardState[]>(() => buildRound(rounds[0]).english)
+  const [translationCards, setTranslationCards] = useState<CardState[]>(() => buildRound(rounds[0]).translation)
   const [selectedCard, setSelectedCard] = useState<CardState | null>(null)
   const [wrongPair, setWrongPair] = useState<[string, string] | null>(null)
   const [roundMatchedCount, setRoundMatchedCount] = useState(0)
@@ -97,8 +93,6 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
     setRoundMatchedCount(0)
     setShowRoundComplete(false)
   }
-
-  useEffect(() => { loadRound(0) }, [])
 
   function handleCardClick(card: CardState) {
     if (card.matched || wrongPair) return
