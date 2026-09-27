@@ -8,6 +8,18 @@ export function shuffle<T>(items: readonly T[]): T[] {
   return result;
 }
 
+/** Shuffle while guaranteeing a different order when at least two items exist. */
+export function shuffleDifferent<T>(items: readonly T[]): T[] {
+  const shuffled = shuffle(items);
+  const unchanged = shuffled.every((item, index) => Object.is(item, items[index]));
+
+  if (items.length > 1 && unchanged) {
+    return [...shuffled.slice(1), shuffled[0]];
+  }
+
+  return shuffled;
+}
+
 /** Make a playable scramble. A one-character/repeated-character answer cannot be scrambled. */
 export function scrambleLetters(answer: string): string[] {
   const letters = Array.from(answer);

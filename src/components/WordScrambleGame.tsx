@@ -6,7 +6,7 @@ import GameHeader from '@/components/GameHeader'
 import ProgressBar from '@/components/ProgressBar'
 import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
-import { scrambleLetters, shuffle } from '@/lib/game-randomization'
+import { scrambleLetters, shuffleDifferent } from '@/lib/game-randomization'
 
 
 interface GameItem {
@@ -31,7 +31,7 @@ interface Props {
 }
 
 export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage, title }: Props) {
-  const [items] = useState(() => shuffle(payload.items).map((item) => ({
+  const [items, setItems] = useState(() => shuffleDifferent(payload.items).map((item) => ({
     ...item,
     // Re-scramble at play time so each session gets a fresh letter order.
     scrambled_letters: scrambleLetters(item.correct_answer),
@@ -102,9 +102,14 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
         totalItems={items.length}
         showScore
         onRestart={() => {
+          const nextItems = shuffleDifferent(items).map((item) => ({
+            ...item,
+            scrambled_letters: scrambleLetters(item.correct_answer),
+          }))
+          setItems(nextItems)
           setCurrentIndex(0)
           setSelectedLetters([])
-          setAvailableLetters(items[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i })))
+          setAvailableLetters(nextItems[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i })))
           setResult(null)
           setCompletedCount(0)
           setFinished(false)

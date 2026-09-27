@@ -42,8 +42,8 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [options] = useState<string[][]>(() => items.map(buildOptions))
-  const [selected, setSelected] = useState<string | null>(null)
-  const [result, setResult] = useState<'correct' | 'wrong' | null>(null)
+  const [wrongSelections, setWrongSelections] = useState<string[]>([])
+  const [result, setResult] = useState<'correct' | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
   const [finished, setFinished] = useState(false)
   const [showWrongToast, setShowWrongToast] = useState(false)
@@ -53,12 +53,11 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
 
   function handleSelect(option: string) {
     if (result) return
-    setSelected(option)
     if (option === currentItem.correct_answer) {
       setResult('correct')
       setCorrectCount(prev => prev + 1)
     } else {
-      setResult('wrong')
+      setWrongSelections(prev => prev.includes(option) ? prev : [...prev, option])
       if (wrongMessage) {
         setShowWrongToast(true)
         setTimeout(() => setShowWrongToast(false), 1800)
@@ -73,13 +72,13 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
       return
     }
     setCurrentIndex(next)
-    setSelected(null)
+    setWrongSelections([])
     setResult(null)
   }
 
   function restartGame() {
     setCurrentIndex(0)
-    setSelected(null)
+    setWrongSelections([])
     setResult(null)
     setCorrectCount(0)
     setFinished(false)
@@ -87,9 +86,11 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
   }
 
   function getOptionStyle(option: string): React.CSSProperties {
+    if (wrongSelections.includes(option)) {
+      return { background: '#ef4444', color: '#ffffff', border: '3px solid #dc2626' }
+    }
     if (!result) return { background: '#ffffff', color: '#1e293b', border: '3px solid #e2e8f0' }
     if (option === currentItem.correct_answer) return { background: '#16a34a', color: '#ffffff', border: '3px solid #15803d' }
-    if (option === selected && result === 'wrong') return { background: '#ef4444', color: '#ffffff', border: '3px solid #dc2626' }
     return { background: '#f8fafc', color: '#94a3b8', border: '3px solid #e2e8f0' }
   }
 
@@ -169,7 +170,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
                   key={`${currentIndex}-${i}`}
                   id={`option-${i}`}
                   onClick={() => handleSelect(option)}
-                  disabled={!!result}
+                  disabled={!!result || wrongSelections.includes(option)}
                   whileTap={result ? {} : { scale: 0.96 }}
                   className="rounded-2xl px-4 py-5 font-bold shadow-md text-center transition-colors"
                   style={{
@@ -217,7 +218,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
                   onClick={handleNext}
                   className="w-full rounded-2xl font-black text-white shadow-lg active:scale-95 transition-transform flex items-center justify-center flex-shrink-0"
                   style={{
-                    background: result === 'correct' ? '#16a34a' : '#0284c7',
+                    background: '#16a34a',
                     height: '64px',
                     fontSize: '2rem',
                     border: 'none',

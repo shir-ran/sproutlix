@@ -73,6 +73,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
   const [items] = useState(() => shuffle(payload.items));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  const [wrongSelections, setWrongSelections] = useState<string[]>([]);
   const [finished, setFinished] = useState(false);
   const [showInstructions, setShowInstructions] = useState(!!instructions);
   const [wrongToast, setWrongToast] = useState(false);
@@ -86,12 +87,14 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
   }, [current]);
 
   function handleSelect(option: string) {
-    if (selected !== null) return; // already answered
+    if (selected !== null || wrongSelections.includes(option)) return;
 
-    setSelected(option);
     const correct = option === current.correct_answer;
 
-    if (!correct) {
+    if (correct) {
+      setSelected(option);
+    } else {
+      setWrongSelections(prev => [...prev, option]);
       setWrongToast(true);
       setTimeout(() => setWrongToast(false), 2000);
     }
@@ -103,6 +106,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
     } else {
       setCurrentIndex((i) => i + 1);
       setSelected(null);
+      setWrongSelections([]);
     }
   }
 
@@ -120,6 +124,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
         onRestart={() => {
           setCurrentIndex(0)
           setSelected(null)
+          setWrongSelections([])
           setFinished(false)
           if (instructions) setShowInstructions(true)
         }}
@@ -195,11 +200,11 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
             let border = '2px solid #e5e7eb';
             let color = '#1e293b';
 
-            if (selected !== null) {
+            if (wrongSelections.includes(option)) {
+              bg = '#fee2e2'; border = '2px solid #dc2626'; color = '#dc2626';
+            } else if (selected !== null) {
               if (option === current.correct_answer) {
                 bg = '#dcfce7'; border = '2px solid #16a34a'; color = '#15803d';
-              } else if (option === selected) {
-                bg = '#fee2e2'; border = '2px solid #dc2626'; color = '#dc2626';
               } else {
                 bg = '#f9fafb'; color = '#9ca3af';
               }
@@ -210,7 +215,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
                 key={option}
                 id={`fill-blank-option-${option}`}
                 onClick={() => handleSelect(option)}
-                disabled={selected !== null}
+                disabled={selected !== null || wrongSelections.includes(option)}
                 style={{
                   background: bg,
                   border,
@@ -219,7 +224,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
                   fontSize: '1.1rem',
                   fontWeight: '600',
                   color,
-                  cursor: selected !== null ? 'default' : 'pointer',
+                  cursor: selected !== null || wrongSelections.includes(option) ? 'default' : 'pointer',
                   transition: 'all 0.2s ease',
                 }}
               >
