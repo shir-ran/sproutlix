@@ -15,7 +15,11 @@ type Step = 1 | 2 | 3 | 4 | 5;
 const GAME_TYPE_OPTIONS = [
   { value: 'word_scramble', label: '🔤 Word Scramble' },
   { value: 'matching_cards', label: '🃏 Matching Cards' },
-];
+  { value: 'quiz', label: '❓ Vocabulary Quiz' },
+] as const;
+
+type BulkGameType = (typeof GAME_TYPE_OPTIONS)[number]['value'];
+const DEFAULT_BULK_GAME_TYPES: BulkGameType[] = ['word_scramble', 'matching_cards', 'quiz'];
 
 const LANGUAGE_OPTIONS = [
   'Hebrew', 'Arabic', 'Russian', 'French', 'Spanish',
@@ -41,7 +45,7 @@ export default function BulkCreatePage() {
 
   // Step 3 — config
   const [titlePrefix, setTitlePrefix] = useState('');
-  const [gameTypes, setGameTypes] = useState<string[]>(['word_scramble', 'matching_cards']);
+  const [gameTypes, setGameTypes] = useState<BulkGameType[]>(DEFAULT_BULK_GAME_TYPES);
   const [wordsPerGame, setWordsPerGame] = useState(DEFAULT_QUESTION_COUNT);
   const [translationLanguage, setTranslationLanguage] = useState('Hebrew');
 
@@ -90,11 +94,6 @@ export default function BulkCreatePage() {
   async function handleGenerate() {
     if (!titlePrefix.trim()) { setError('Please enter a title prefix.'); return; }
     if (gameTypes.length === 0) { setError('Please select at least one game type.'); return; }
-    if (finalWords.length < wordsPerGame) {
-      setError(`Not enough words. You need at least ${wordsPerGame} words.`);
-      return;
-    }
-
     setStep(4);
     setIsLoading(true);
     setError('');
@@ -331,11 +330,10 @@ export default function BulkCreatePage() {
                   <input
                     type="checkbox"
                     checked={gameTypes.includes(opt.value)}
-                    onChange={(e) => {
-                      setGameTypes(prev =>
-                        e.target.checked
-                          ? [...prev, opt.value]
-                          : prev.filter(t => t !== opt.value)
+                    onChange={() => {
+                      setGameTypes(prev => prev.includes(opt.value)
+                        ? prev.filter(type => type !== opt.value)
+                        : [...prev, opt.value]
                       );
                     }}
                     className="w-4 h-4 accent-green-600"
@@ -494,6 +492,7 @@ export default function BulkCreatePage() {
                 setFlagged([]);
                 setCreatedGames([]);
                 setTitlePrefix('');
+                setGameTypes(DEFAULT_BULK_GAME_TYPES);
                 setError('');
               }}
               className="flex-1 border border-gray-300 text-gray-600 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors"

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import {
   generateWordScramble,
   generateMatchingCards,
+  generateVocabularyQuiz,
 } from '@/lib/gemini';
 import {groupWords} from '@/lib/bulkgemini';
 import { prepareGamePayload, validateGamePayload, validateWordGroups, TRANSLATION_LANGUAGES } from '@/lib/game-validation';
@@ -10,6 +11,8 @@ import { FREE_GAME_LIMIT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/c
 import { checkRateLimit } from '@/lib/rate-limit';
 
 const MAX_WORDS_PER_BULK_REQUEST = 500;
+const BULK_GAME_TYPES = ['word_scramble', 'matching_cards', 'quiz'] as const;
+type BulkGameType = (typeof BULK_GAME_TYPES)[number];
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -30,15 +33,16 @@ export async function POST(request: Request) {
   const body = await request.json();
   const {
     words,           // string[] — final word list after flagged removals
-    gameTypes,       // string[] — e.g. ['word_scramble', 'matching_cards']
+    gameTypes: requestedGameTypes,
     wordsPerGame,    // number — e.g. 10
     titlePrefix,     // string — e.g. "Animals Unit"
     translationLanguage, // string
   } = body;
 
-  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(gameTypes) || gameTypes.length === 0 || !gameTypes.every((type) => type === 'word_scramble' || type === 'matching_cards') || !Number.isInteger(wordsPerGame) || wordsPerGame < MIN_QUESTION_COUNT || wordsPerGame > MAX_QUESTION_COUNT || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
+  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(requestedGameTypes) || requestedGameTypes.length === 0 || !requestedGameTypes.every((type) => BULK_GAME_TYPES.includes(type as BulkGameType)) || !Number.isInteger(wordsPerGame) || wordsPerGame < MIN_QUESTION_COUNT || wordsPerGame > MAX_QUESTION_COUNT || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
+  const gameTypes = [...new Set(requestedGameTypes)] as BulkGameType[];
 
   // 2. Read current freemium count
   const { data: profile } = await supabase
@@ -93,8 +97,15 @@ export async function POST(request: Request) {
         for (let attempt = 1; attempt <= 2; attempt++) {
           const candidate = gameType === 'word_scramble'
             ? await generateWordScramble(wordGroup.toString(), translationLanguage, wordsPerGame)
-            : await generateMatchingCards(wordGroup.toString(), translationLanguage, wordsPerGame);
-          const validation = validateGamePayload(prepareGamePayload(candidate, gameType), gameType, undefined, wordsPerGame);
+            : gameType === 'matching_cards'
+              ? await generateMatchingCards(wordGroup.toString(), translationLanguage, wordsPerGame)
+              : await generateVocabularyQuiz(titlePrefix, wordGroup.toString(), translationLanguage, wordsPerGame);
+          const validation = validateGamePayload(
+            prepareGamePayload(candidate, gameType),
+            gameType,
+            gameType === 'quiz' ? 'vocabulary' : undefined,
+            wordsPerGame
+          );
           if (validation.success) {
             payload = validation.data;
             break;
@@ -107,9 +118,12 @@ export async function POST(request: Request) {
         continue;
       }
 
-      const gameTypeLabel =
-        gameType === 'word_scramble' ? 'Word Scramble' : 'Matching Cards';
-      const title = `${titlePrefix} — ${gameTypeLabel} ${groupNumber}`;
+      const gameTypeLabel: Record<BulkGameType, string> = {
+        word_scramble: 'Word Scramble',
+        matching_cards: 'Matching Cards',
+        quiz: 'Vocabulary Quiz',
+      };
+      const title = `${titlePrefix} — ${gameTypeLabel[gameType]} ${groupNumber}`;
 
       // Insert into DB
       const { data: game, error: insertError } = await supabase
