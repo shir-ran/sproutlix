@@ -5,14 +5,33 @@ import {
   generateMatchingCards,
   generateVocabularyQuiz,
 } from '@/lib/gemini';
-import {groupWords} from '@/lib/bulkgemini';
-import { prepareGamePayload, validateGamePayload, validateWordGroups, TRANSLATION_LANGUAGES } from '@/lib/game-validation';
-import { FREE_GAME_LIMIT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants';
+import { prepareGamePayload, validateGamePayload, TRANSLATION_LANGUAGES } from '@/lib/game-validation';
+import {
+  DEFAULT_BULK_GAME_TYPES,
+  DEFAULT_QUESTION_COUNT,
+  FREE_GAME_LIMIT,
+  MAX_LIST_GAME_COUNT,
+  MAX_QUESTION_COUNT,
+  MAX_WORDS_PER_BULK_REQUEST,
+  MIN_QUESTION_COUNT,
+  type BulkGameType,
+} from '@/lib/constants';
 import { checkRateLimit } from '@/lib/rate-limit';
 
-const MAX_WORDS_PER_BULK_REQUEST = 500;
-const BULK_GAME_TYPES = ['word_scramble', 'matching_cards', 'quiz'] as const;
-type BulkGameType = (typeof BULK_GAME_TYPES)[number];
+
+
+function splitWordsEvenly(words: string[], groupCount: number): string[][] {
+  const baseSize = Math.floor(words.length / groupCount);
+  const groupsWithExtraWord = words.length % groupCount;
+  let offset = 0;
+
+  return Array.from({ length: groupCount }, (_, index) => {
+    const size = baseSize + (index < groupsWithExtraWord ? 1 : 0);
+    const group = words.slice(offset, offset + size);
+    offset += size;
+    return group;
+  });
+}
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -35,14 +54,21 @@ export async function POST(request: Request) {
     words,           // string[] — final word list after flagged removals
     gameTypes: requestedGameTypes,
     wordsPerGame,    // number — e.g. 10
+    listGameCount,
     titlePrefix,     // string — e.g. "Animals Unit"
     translationLanguage, // string
   } = body;
 
-  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(requestedGameTypes) || requestedGameTypes.length === 0 || !requestedGameTypes.every((type) => BULK_GAME_TYPES.includes(type as BulkGameType)) || !Number.isInteger(wordsPerGame) || wordsPerGame < MIN_QUESTION_COUNT || wordsPerGame > MAX_QUESTION_COUNT || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
+  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(requestedGameTypes) || requestedGameTypes.length === 0 || !requestedGameTypes.every((type) => DEFAULT_BULK_GAME_TYPES.includes(type as BulkGameType)) || !Number.isInteger(wordsPerGame) || wordsPerGame < MIN_QUESTION_COUNT || wordsPerGame > MAX_QUESTION_COUNT || !Number.isInteger(listGameCount) || listGameCount < 1 || listGameCount > MAX_LIST_GAME_COUNT || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
   const gameTypes = [...new Set(requestedGameTypes)] as BulkGameType[];
+  const requiredListGameCount = words.length > DEFAULT_QUESTION_COUNT
+    ? Math.max(2, Math.ceil(words.length / wordsPerGame))
+    : 1;
+  if (listGameCount < requiredListGameCount || (words.length <= DEFAULT_QUESTION_COUNT && listGameCount !== 1) || listGameCount > words.length) {
+    return NextResponse.json({ error: 'Invalid number of games for this word list' }, { status: 400 });
+  }
 
   // 2. Read current freemium count
   const { data: profile } = await supabase
@@ -54,14 +80,15 @@ export async function POST(request: Request) {
   const currentCount = profile?.games_created_total ?? 0;
   const plan = profile?.plan ?? 'free';
 
-  // 3. Calculate how many games we're about to create
-  const { data: groupedRaw } = { data: null }; // placeholder — groups calculated below
-  void groupedRaw;
-
-  // Group the words first so we know the exact game count
-  const groupedResult = validateWordGroups(await groupWords(words, wordsPerGame), words);
-  if (!groupedResult.success) return NextResponse.json({ error: groupedResult.error }, { status: 502 });
-  const groups = groupedResult.data;
+  // 3. Split every submitted word across exactly the requested number of
+  // groups. Lists of 12 or fewer always remain a single group.
+  const cleanWords = (words as string[]).map(word => word.trim());
+  let groups: string[][];
+  if (listGameCount === 1) {
+    groups = [cleanWords];
+  } else {
+    groups = splitWordsEvenly(cleanWords, listGameCount);
+  }
   const totalGames = groups.length * gameTypes.length;
 
   // 4. Freemium gate — check upfront before generating anything
@@ -96,10 +123,10 @@ export async function POST(request: Request) {
       try {
         for (let attempt = 1; attempt <= 2; attempt++) {
           const candidate = gameType === 'word_scramble'
-            ? await generateWordScramble(wordGroup.toString(), translationLanguage, wordsPerGame)
+            ? await generateWordScramble(wordGroup.join('\n'), translationLanguage, wordsPerGame)
             : gameType === 'matching_cards'
-              ? await generateMatchingCards(wordGroup.toString(), translationLanguage, wordsPerGame)
-              : await generateVocabularyQuiz(titlePrefix, wordGroup.toString(), translationLanguage, wordsPerGame);
+              ? await generateMatchingCards(wordGroup.join('\n'), translationLanguage, wordsPerGame)
+              : await generateVocabularyQuiz(titlePrefix, wordGroup.join('\n'), translationLanguage, wordsPerGame);
           const validation = validateGamePayload(
             prepareGamePayload(candidate, gameType),
             gameType,
@@ -114,7 +141,8 @@ export async function POST(request: Request) {
         }
         if (!payload) throw new Error('The model did not return a valid payload');
       } catch (error) {
-        failures.push({ title: `${titlePrefix} — ${gameType} ${groupNumber}`, gameType, error: error instanceof Error ? error.message : 'Generation failed' });
+        const groupSuffix = groups.length > 1 ? ` ${groupNumber}` : '';
+        failures.push({ title: `${titlePrefix} — ${gameType}${groupSuffix}`, gameType, error: error instanceof Error ? error.message : 'Generation failed' });
         continue;
       }
 
@@ -123,7 +151,8 @@ export async function POST(request: Request) {
         matching_cards: 'Matching Cards',
         quiz: 'Vocabulary Quiz',
       };
-      const title = `${titlePrefix} — ${gameTypeLabel[gameType]} ${groupNumber}`;
+      const groupSuffix = groups.length > 1 ? ` ${groupNumber}` : '';
+      const title = `${titlePrefix} — ${gameTypeLabel[gameType]}${groupSuffix}`;
 
       // Insert into DB
       const { data: game, error: insertError } = await supabase

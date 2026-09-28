@@ -3,7 +3,16 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import BulkWordReview from '@/components/BulkWordReview';
-import { DEFAULT_QUESTION_COUNT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants';
+import {
+  DEFAULT_BULK_GAME_TYPES,
+  DEFAULT_QUESTION_COUNT,
+  GAME_TYPE_OPTIONS,
+  LANGUAGE_OPTIONS,
+  MAX_LIST_GAME_COUNT,
+  MAX_QUESTION_COUNT,
+  MIN_QUESTION_COUNT,
+  type BulkGameType,
+} from '@/lib/constants';
 
 type FlaggedWord = { word: string; reason: string };
 
@@ -12,18 +21,11 @@ type FailedGame = { title: string; gameType: string; error: string };
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
-const GAME_TYPE_OPTIONS = [
-  { value: 'word_scramble', label: '🔤 Word Scramble' },
-  { value: 'matching_cards', label: '🃏 Matching Cards' },
-  { value: 'quiz', label: '❓ Vocabulary Quiz' },
-] as const;
-
-type BulkGameType = (typeof GAME_TYPE_OPTIONS)[number]['value'];
-const DEFAULT_BULK_GAME_TYPES: BulkGameType[] = ['word_scramble', 'matching_cards', 'quiz'];
-
-const LANGUAGE_OPTIONS = [
-  'Hebrew', 'Arabic', 'Russian', 'French', 'Spanish',
-];
+function suggestedListGameCount(wordCount: number) {
+  return wordCount > DEFAULT_QUESTION_COUNT
+    ? Math.min(MAX_LIST_GAME_COUNT, Math.ceil(wordCount / DEFAULT_QUESTION_COUNT))
+    : 1;
+}
 
 export default function BulkCreatePage() {
   const router = useRouter();
@@ -47,6 +49,7 @@ export default function BulkCreatePage() {
   const [titlePrefix, setTitlePrefix] = useState('');
   const [gameTypes, setGameTypes] = useState<BulkGameType[]>(DEFAULT_BULK_GAME_TYPES);
   const [wordsPerGame, setWordsPerGame] = useState(DEFAULT_QUESTION_COUNT);
+  const [listGameCount, setListGameCount] = useState(1);
   const [translationLanguage, setTranslationLanguage] = useState('Hebrew');
 
   // Step 5 — results
@@ -56,8 +59,15 @@ export default function BulkCreatePage() {
 
   // ── Derived ──────────────────────────────────────────────────────────────
   const finalWords = words.filter(w => !removedWords.has(w));
-  const estimatedGroups = Math.ceil(finalWords.length / wordsPerGame);
-  const estimatedGames = estimatedGroups * gameTypes.length;
+  const shouldAskGameCount = finalWords.length > DEFAULT_QUESTION_COUNT;
+  const minimumListGameCount = shouldAskGameCount
+    ? Math.max(2, Math.ceil(finalWords.length / wordsPerGame))
+    : 1;
+  const maximumListGameCount = Math.min(MAX_LIST_GAME_COUNT, Math.max(minimumListGameCount, finalWords.length));
+  const effectiveListGameCount = shouldAskGameCount
+    ? Math.min(maximumListGameCount, Math.max(minimumListGameCount, listGameCount))
+    : 1;
+  const estimatedGames = effectiveListGameCount * gameTypes.length;
 
   // ── Step 1: Upload & Extract ─────────────────────────────────────────────
   async function handleUpload() {
@@ -80,6 +90,7 @@ export default function BulkCreatePage() {
       setSummary(data.summary);
       setFlagged(data.flagged ?? []);
       setRemovedWords(new Set());
+      setListGameCount(suggestedListGameCount(data.words.length));
 
       // Skip step 2 if nothing flagged
       setStep(data.flagged?.length > 0 ? 2 : 3);
@@ -107,6 +118,7 @@ export default function BulkCreatePage() {
           words: finalWords,
           gameTypes,
           wordsPerGame,
+          listGameCount: effectiveListGameCount,
           titlePrefix: titlePrefix.trim(),
           translationLanguage,
         }),
@@ -190,6 +202,7 @@ export default function BulkCreatePage() {
               <div className={`h-0.5 w-6 ${step > s ? 'bg-green-300' : 'bg-gray-200'}`} />
             )}
           </div>
+
         ))}
         <span className="ml-2 text-sm text-gray-400">
           {step === 1 && 'Upload file'}
@@ -289,7 +302,10 @@ export default function BulkCreatePage() {
                 return next;
             });
             }}
-            onContinue={() => setStep(3)}
+            onContinue={() => {
+              setListGameCount(suggestedListGameCount(finalWords.length));
+              setStep(3);
+            }}
         />
       )}
 
@@ -310,7 +326,7 @@ export default function BulkCreatePage() {
               Game Title Prefix
             </label>
             <p className="text-xs text-gray-400">
-              Games will be named: &quot;[Prefix] — Word Scramble 1&quot;, &quot;[Prefix] — Matching Cards 2&quot;, etc.
+              For example: &quot;Animals Unit — Matching Cards&quot;. A group number is added only when list splitting is enabled.
             </p>
             <input
               type="text"
@@ -368,6 +384,37 @@ export default function BulkCreatePage() {
             </div>
           </div>
 
+          {/* Long-list split count */}
+          {shouldAskGameCount && (
+            <div className="space-y-3 rounded-xl border-2 border-green-200 bg-green-50 p-4">
+              <div>
+                <label htmlFor="list-game-count" className="block text-sm font-bold text-green-900">
+                  How many games should this word list be split between?
+                </label>
+                <p className="mt-1 text-xs leading-5 text-green-800/70">
+                  You have {finalWords.length} words. They will be distributed evenly, with every word assigned to one group.
+                </p>
+              </div>
+              <div className="flex items-center gap-4">
+                <input
+                  id="list-game-count"
+                  type="number"
+                  min={minimumListGameCount}
+                  max={maximumListGameCount}
+                  value={effectiveListGameCount}
+                  onChange={event => setListGameCount(Number(event.currentTarget.value))}
+                  className="w-24 rounded-xl border border-green-300 bg-white px-4 py-3 text-center text-lg font-black text-green-800 focus:outline-none focus:ring-2 focus:ring-green-500"
+                />
+                <p className="text-sm text-green-900">
+                  {effectiveListGameCount} word group{effectiveListGameCount !== 1 ? 's' : ''} × {gameTypes.length} selected type{gameTypes.length !== 1 ? 's' : ''}
+                </p>
+              </div>
+              <p className="text-xs text-green-800/70">
+                Minimum {minimumListGameCount} so every source word fits within {wordsPerGame} questions/items per game.
+              </p>
+            </div>
+          )}
+
           {/* Translation language */}
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
@@ -386,7 +433,7 @@ export default function BulkCreatePage() {
 
           {/* Live estimate */}
           <div className="bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-600">
-            📊 {finalWords.length} words ÷ {wordsPerGame} per game = {estimatedGroups} group{estimatedGroups !== 1 ? 's' : ''} × {gameTypes.length} type{gameTypes.length !== 1 ? 's' : ''} = <span className="font-black text-green-700">{estimatedGames} games</span>
+            📊 {effectiveListGameCount} word group{effectiveListGameCount !== 1 ? 's' : ''} × {gameTypes.length} type{gameTypes.length !== 1 ? 's' : ''} = <span className="font-black text-green-700">{estimatedGames} game{estimatedGames !== 1 ? 's' : ''}</span>
           </div>
 
           {error && (
@@ -493,6 +540,7 @@ export default function BulkCreatePage() {
                 setCreatedGames([]);
                 setTitlePrefix('');
                 setGameTypes(DEFAULT_BULK_GAME_TYPES);
+                setListGameCount(1);
                 setError('');
               }}
               className="flex-1 border border-gray-300 text-gray-600 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors"
