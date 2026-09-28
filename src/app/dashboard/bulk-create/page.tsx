@@ -10,7 +10,6 @@ import {
   LANGUAGE_OPTIONS,
   MAX_LIST_GAME_COUNT,
   MAX_QUESTION_COUNT,
-  MIN_QUESTION_COUNT,
   type BulkGameType,
 } from '@/lib/constants';
 
@@ -48,7 +47,6 @@ export default function BulkCreatePage() {
   // Step 3 — config
   const [titlePrefix, setTitlePrefix] = useState('');
   const [gameTypes, setGameTypes] = useState<BulkGameType[]>(DEFAULT_BULK_GAME_TYPES);
-  const [wordsPerGame, setWordsPerGame] = useState(DEFAULT_QUESTION_COUNT);
   const [listGameCount, setListGameCount] = useState(1);
   const [translationLanguage, setTranslationLanguage] = useState('Hebrew');
 
@@ -61,7 +59,7 @@ export default function BulkCreatePage() {
   const finalWords = words.filter(w => !removedWords.has(w));
   const shouldAskGameCount = finalWords.length > DEFAULT_QUESTION_COUNT;
   const minimumListGameCount = shouldAskGameCount
-    ? Math.max(2, Math.ceil(finalWords.length / wordsPerGame))
+    ? Math.max(2, Math.ceil(finalWords.length / MAX_QUESTION_COUNT))
     : 1;
   const maximumListGameCount = Math.min(MAX_LIST_GAME_COUNT, Math.max(minimumListGameCount, finalWords.length));
   const effectiveListGameCount = shouldAskGameCount
@@ -117,7 +115,6 @@ export default function BulkCreatePage() {
         body: JSON.stringify({
           words: finalWords,
           gameTypes,
-          wordsPerGame,
           listGameCount: effectiveListGameCount,
           titlePrefix: titlePrefix.trim(),
           translationLanguage,
@@ -360,29 +357,6 @@ export default function BulkCreatePage() {
             </div>
           </div>
 
-          {/* Words per game */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
-              Questions / Items per Game
-            </label>
-            <div className="flex items-center gap-4">
-              <input
-                type="range"
-                min={MIN_QUESTION_COUNT}
-                max={MAX_QUESTION_COUNT}
-                value={wordsPerGame}
-                onChange={e => setWordsPerGame(Number(e.target.value))}
-                className="flex-1 accent-green-600"
-              />
-              <span className="w-10 text-center font-black text-xl text-green-700">
-                {wordsPerGame}
-              </span>
-            </div>
-            <div className="flex justify-between text-xs text-gray-400">
-              <span>{MIN_QUESTION_COUNT} min</span>
-              <span>{MAX_QUESTION_COUNT} max</span>
-            </div>
-          </div>
 
           {/* Long-list split count */}
           {shouldAskGameCount && (
@@ -410,7 +384,7 @@ export default function BulkCreatePage() {
                 </p>
               </div>
               <p className="text-xs text-green-800/70">
-                Minimum {minimumListGameCount} so every source word fits within {wordsPerGame} questions/items per game.
+                Minimum {minimumListGameCount} so every source word fits within the maximum of {MAX_QUESTION_COUNT} items per game.
               </p>
             </div>
           )}

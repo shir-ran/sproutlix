@@ -53,18 +53,17 @@ export async function POST(request: Request) {
   const {
     words,           // string[] — final word list after flagged removals
     gameTypes: requestedGameTypes,
-    wordsPerGame,    // number — e.g. 10
     listGameCount,
     titlePrefix,     // string — e.g. "Animals Unit"
     translationLanguage, // string
   } = body;
 
-  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(requestedGameTypes) || requestedGameTypes.length === 0 || !requestedGameTypes.every((type) => DEFAULT_BULK_GAME_TYPES.includes(type as BulkGameType)) || !Number.isInteger(wordsPerGame) || wordsPerGame < MIN_QUESTION_COUNT || wordsPerGame > MAX_QUESTION_COUNT || !Number.isInteger(listGameCount) || listGameCount < 1 || listGameCount > MAX_LIST_GAME_COUNT || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
+  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(requestedGameTypes) || requestedGameTypes.length === 0 || !requestedGameTypes.every((type) => DEFAULT_BULK_GAME_TYPES.includes(type as BulkGameType)) || !Number.isInteger(listGameCount) || listGameCount < 1 || listGameCount > MAX_LIST_GAME_COUNT || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
   const gameTypes = [...new Set(requestedGameTypes)] as BulkGameType[];
   const requiredListGameCount = words.length > DEFAULT_QUESTION_COUNT
-    ? Math.max(2, Math.ceil(words.length / wordsPerGame))
+    ? Math.max(2, Math.ceil(words.length / MAX_QUESTION_COUNT))
     : 1;
   if (listGameCount < requiredListGameCount || (words.length <= DEFAULT_QUESTION_COUNT && listGameCount !== 1) || listGameCount > words.length) {
     return NextResponse.json({ error: 'Invalid number of games for this word list' }, { status: 400 });
@@ -116,6 +115,7 @@ export async function POST(request: Request) {
   for (let gi = 0; gi < groups.length; gi++) {
     const wordGroup = groups[gi];
     const groupNumber = gi + 1;
+    const itemCount = Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, wordGroup.length));
 
     for (const gameType of gameTypes) {
       // Generate payload
@@ -123,15 +123,15 @@ export async function POST(request: Request) {
       try {
         for (let attempt = 1; attempt <= 2; attempt++) {
           const candidate = gameType === 'word_scramble'
-            ? await generateWordScramble(wordGroup.join('\n'), translationLanguage, wordsPerGame)
+            ? await generateWordScramble(wordGroup.join('\n'), translationLanguage, itemCount)
             : gameType === 'matching_cards'
-              ? await generateMatchingCards(wordGroup.join('\n'), translationLanguage, wordsPerGame)
-              : await generateVocabularyQuiz(titlePrefix, wordGroup.join('\n'), translationLanguage, wordsPerGame);
+              ? await generateMatchingCards(wordGroup.join('\n'), translationLanguage, itemCount)
+              : await generateVocabularyQuiz(titlePrefix, wordGroup.join('\n'), translationLanguage, itemCount);
           const validation = validateGamePayload(
             prepareGamePayload(candidate, gameType),
             gameType,
             gameType === 'quiz' ? 'vocabulary' : undefined,
-            wordsPerGame
+            itemCount
           );
           if (validation.success) {
             payload = validation.data;
