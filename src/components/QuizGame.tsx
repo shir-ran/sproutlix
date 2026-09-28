@@ -31,13 +31,14 @@ interface Props {
   wrongMessage?: string
   finishedMessage?: string
   title?: string
+  showCreatorCta?: boolean
 }
 
 function buildOptions(item: QuizItem): string[] {
   return shuffle([item.correct_answer, ...item.wrong_answers])
 }
 
-export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title }: Props) {
+export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title, showCreatorCta }: Props) {
   const [items] = useState(() => shuffle(payload.items))
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -108,6 +109,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
         totalItems={items.length}
         showScore
         onRestart={restartGame}
+        showCreatorCta={showCreatorCta}
       />
     )
   }

@@ -1,4 +1,5 @@
 import CelebrationGif from '@/components/CelebrationGif'
+import Link from 'next/link'
 
 interface FinishedScreenProps {
   finishedMessage?: string
@@ -6,6 +7,7 @@ interface FinishedScreenProps {
   totalItems: number
   onRestart: () => void
   showScore?: boolean
+  showCreatorCta?: boolean
 }
 
 export default function FinishedScreen({
@@ -14,6 +16,7 @@ export default function FinishedScreen({
   totalItems,
   onRestart,
   showScore = false,
+  showCreatorCta = false,
 }: FinishedScreenProps) {
   return (
     <div
@@ -42,6 +45,17 @@ export default function FinishedScreen({
         >
           🔄
         </button>
+        {showCreatorCta && (
+          <div className="border-t border-gray-100 pt-5">
+            <p className="text-sm font-semibold text-gray-500">Made with Sproutlix</p>
+            <Link
+              href="/?mode=signup#signup"
+              className="mt-2 block w-full rounded-2xl bg-gray-900 px-4 py-3 text-base font-bold text-white shadow-md transition hover:bg-gray-800 active:scale-95"
+            >
+              Create one from your list →
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   )

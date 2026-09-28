@@ -22,6 +22,7 @@ type Props = {
   wrongMessage?: string | null;
   finishedMessage?: string | null;
   title?: string | null;
+  showCreatorCta?: boolean;
 };
 
 // Splits the sentence into parts around the ___ blank
@@ -69,7 +70,7 @@ function SentenceWithBlank({
   );
 }
 
-export default function FillBlankGame({ payload, instructions, wrongMessage, finishedMessage, title }: Props) {
+export default function FillBlankGame({ payload, instructions, wrongMessage, finishedMessage, title, showCreatorCta }: Props) {
   const [items] = useState(() => shuffle(payload.items));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -121,6 +122,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
       <FinishedScreen
         finishedMessage={finishedMessage || undefined}
         totalItems={items.length}
+        showCreatorCta={showCreatorCta}
         onRestart={() => {
           setCurrentIndex(0)
           setSelected(null)

@@ -27,6 +27,7 @@ interface Props {
   finishedMessage?: string
   wrongMessage?: string
   title?: string
+  showCreatorCta?: boolean
 }
 
 interface CardState {
@@ -60,7 +61,7 @@ function buildRound(items: MatchItem[]): { english: CardState[]; translation: Ca
   return { english, translation }
 }
 
-export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage, title }: Props) {
+export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage, title, showCreatorCta }: Props) {
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [finished, setFinished] = useState(false)
 
@@ -192,6 +193,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
         finishedMessage={finishedMessage}
         totalItems={payload.items.length}
         onRestart={restartGame}
+        showCreatorCta={showCreatorCta}
       />
     )
   }
