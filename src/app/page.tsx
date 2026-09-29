@@ -22,11 +22,11 @@ export default function HomePage() {
         </header>
 
         <section className="py-12 lg:py-20">
-          <div className="mx-auto max-w-4xl">
+          <div className="w-full">
             <p className="mb-4 inline-flex rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800">
               Personal English practice, ready in a minute
             </p>
-            <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight text-gray-900 sm:text-6xl">
+            <h1 className="max-w-5xl text-4xl font-black leading-tight tracking-tight text-gray-900 sm:text-6xl">
               Turn the words your child needs to learn into a game they want to play.
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-gray-600">
@@ -39,12 +39,17 @@ export default function HomePage() {
               <Link href="/login?mode=signup" className="rounded-xl border-2 border-green-600 bg-white px-6 py-3 font-bold text-green-700 transition hover:bg-green-50">
                 Make your own
               </Link>
+              <Link href="#photo-to-game" className="rounded-xl border-2 border-gray-200 bg-white px-6 py-3 font-bold text-gray-700 transition hover:border-green-300 hover:text-green-700">
+                See how it&apos;s done
+              </Link>
             </div>
-            <div className="mt-7 grid max-w-2xl gap-3 sm:grid-cols-3">
+            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                ['4 game types', 'Scramble, match, quiz, or fill the blank'],
-                ['Made for your child', 'Choose language, length, and content'],
-                ['Easy to share', 'One link works on phone, tablet, or computer'],
+                ['4 game types', 'Scrambled words, matching cards, 4 options quiz, or fill the blank questions'],
+                ['Made for your child', 'Choose language, length, and content and customize instructions and messages'],
+                ['Easy to share', 'One link works on phone, tablet, or computer and can be sent to anyone without an account'],
+                ['Easy and fast to create', 'Use a photo or a file, type in a list, or type just 3 words/sentences and let AI complete the rest for you'],
+                ['Use publicly shared games for free', 'you can search the public games for games matching your requirement']
               ].map(([title, description]) => (
                 <div key={title} className="rounded-2xl border border-green-100 bg-white/80 p-4 shadow-sm">
                   <p className="font-bold text-green-800">{title}</p>
@@ -56,7 +61,7 @@ export default function HomePage() {
 
         </section>
 
-        <section aria-labelledby="photo-to-game-heading" className="py-16">
+        <section id="photo-to-game" aria-labelledby="photo-to-game-heading" className="scroll-mt-6 py-16">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-700">A real Sproutlix game</p>
             <h2 id="photo-to-game-heading" className="mt-2 text-3xl font-black text-gray-900 sm:text-4xl">
