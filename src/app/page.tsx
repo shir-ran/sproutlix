@@ -5,8 +5,8 @@ import { sampleGameCards } from '@/lib/sample-games'
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-gradient-to-b from-green-50 via-white to-emerald-50 text-gray-800">
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+      <div className="w-full px-4 py-8 sm:px-6 sm:py-12">
+        <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
           <p className="text-3xl font-black tracking-tight text-green-700">🌱 Sproutlix</p>
           <nav aria-label="Sproutlix information" className="flex gap-3">
             <Link href="/guide?lang=en" className="rounded-xl border-2 border-green-600 bg-white px-5 py-2.5 text-base font-bold text-green-700 shadow-sm transition hover:bg-green-50">
@@ -15,16 +15,16 @@ export default function HomePage() {
             <Link href="/about?lang=en" className="rounded-xl border-2 border-green-600 bg-green-600 px-5 py-2.5 text-base font-bold text-white shadow-sm transition hover:bg-green-700">
               About Sproutlix
             </Link>
-            <Link href="/login" className="rounded-xl border-2 border-gray-200 bg-white px-5 py-2.5 text-base font-bold text-gray-700 shadow-sm transition hover:border-green-300 hover:text-green-700">
+            <Link href="/login" className="rounded-xl border-2 border-green-600 bg-white px-5 py-2.5 text-base font-bold text-green-700 shadow-sm transition hover:bg-green-50">
               Sign in
             </Link>
           </nav>
         </header>
 
-        <section className="py-12 lg:py-20">
-          <div className="max-w-4xl">
+        <section className="w-full py-12 lg:py-20">
+          <div className="mx-auto max-w-6xl">
             <p className="mb-4 inline-flex rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800">
-              Personal English practice, ready in under a minute
+              Personal English practice, ready in a minute
             </p>
             <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight text-gray-900 sm:text-6xl">
               Turn the words your child needs to learn into a game they want to play.
