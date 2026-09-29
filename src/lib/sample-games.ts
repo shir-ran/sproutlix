@@ -335,8 +335,8 @@ export const sampleGameCards: Array<{
   label: string
   description: string
 }> = [
-  { slug: 'conversation-starters', emoji: '🔤', label: 'Word scramble', description: 'Build words from mixed-up letters.' },
-  { slug: 'travel-words-matching', emoji: '🃏', label: 'Matching cards', description: 'Pair travel related English and Hebrew words.' },
-  { slug: 'technology-quick-quiz', emoji: '❓', label: 'Quick quiz', description: 'Choose the correct translation for technology terms.' },
-  { slug: 'possessives-fill-the-blank', emoji: '📝', label: 'Fill the blank', description: 'pick the right possessive adjective.' },
+  { slug: 'conversation-starters', emoji: '🔤', label: 'Word scramble', description: 'Build words from mixed-up letters and helpful clues.' },
+  { slug: 'travel-words-matching', emoji: '🃏', label: 'Matching cards', description: 'Match English words with their meanings.' },
+  { slug: 'technology-quick-quiz', emoji: '❓', label: 'Quick quiz', description: 'Answer short multiple-choice questions.' },
+  { slug: 'possessives-fill-the-blank', emoji: '📝', label: 'Fill the blank', description: 'Choose the word that completes each sentence.' },
 ]
