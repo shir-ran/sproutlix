@@ -1,5 +1,7 @@
 'use client';
 
+import type { AppLocale } from '@/lib/site-language';
+
 type FlaggedWord = { word: string; reason: string };
 
 type Props = {
@@ -9,6 +11,7 @@ type Props = {
   removedWords: Set<string>;
   onToggleWord: (word: string, include: boolean) => void;
   onContinue: () => void;
+  locale: AppLocale;
 };
 
 export default function BulkWordReview({
@@ -18,8 +21,10 @@ export default function BulkWordReview({
   removedWords,
   onToggleWord,
   onContinue,
+  locale,
 }: Props) {
   const finalCount = wordCount - removedWords.size;
+  const isHebrew = locale === 'he';
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
@@ -27,7 +32,7 @@ export default function BulkWordReview({
       {/* Summary */}
       <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3">
         <p className="text-sm font-semibold text-green-800">
-          ✅ {wordCount} words extracted
+          ✅ {isHebrew ? `חולצו ${wordCount} מילים` : `${wordCount} words extracted`}
         </p>
         <p className="text-sm text-green-700 mt-0.5">{summary}</p>
       </div>
@@ -35,10 +40,12 @@ export default function BulkWordReview({
       {/* Flagged words */}
       <div className="space-y-2">
         <p className="text-sm font-medium text-gray-700">
-          ⚠️ {flagged.length} word{flagged.length !== 1 ? 's' : ''} flagged for review
+          ⚠️ {isHebrew
+            ? `${flagged.length} מילים סומנו לבדיקה`
+            : `${flagged.length} word${flagged.length !== 1 ? 's' : ''} flagged for review`}
         </p>
         <p className="text-xs text-gray-400">
-          Uncheck any words you want to remove from the games.
+          {isHebrew ? 'בטלו את הסימון של מילים שתרצו להסיר מהמשחקים.' : 'Uncheck any words you want to remove from the games.'}
         </p>
 
         {flagged.map((f) => (
@@ -61,14 +68,16 @@ export default function BulkWordReview({
       </div>
 
       <p className="text-xs text-gray-400">
-        {finalCount} word{finalCount !== 1 ? 's' : ''} will be used for the games.
+        {isHebrew
+          ? `${finalCount} מילים ישמשו ליצירת המשחקים.`
+          : `${finalCount} word${finalCount !== 1 ? 's' : ''} will be used for the games.`}
       </p>
 
       <button
         onClick={onContinue}
         className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-4 rounded-xl transition-colors text-lg"
       >
-        Continue →
+        {isHebrew ? 'המשך ←' : 'Continue →'}
       </button>
     </div>
   );

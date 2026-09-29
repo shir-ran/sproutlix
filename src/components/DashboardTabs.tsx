@@ -8,6 +8,7 @@ import DeleteGameButton from './DeleteGameButton'
 import TogglePublicButton from './TogglePublicButton'
 import EditGameButton from './EditGameButton';
 import { MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
+import type { AppLocale } from '@/lib/site-language'
 
 interface Game {
   id: string
@@ -37,29 +38,49 @@ interface Props {
   page: number
   hasMoreMyGames: boolean
   hasMorePublicGames: boolean
+  locale: AppLocale
 }
 
 const SORT_OPTIONS = [
-  { value: 'newest', label: 'Newest first' },
-  { value: 'oldest', label: 'Oldest first' },
-  { value: 'title_az', label: 'Title A→Z' },
-  { value: 'title_za', label: 'Title Z→A' },
+  'newest', 'oldest', 'title_az', 'title_za',
 ]
 
 const LANGUAGE_OPTIONS = ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish']
-const GAME_TYPE_OPTIONS = [
-  { value: 'word_scramble', label: 'Word Scramble' },
-  { value: 'matching_cards', label: 'Matching Cards' },
-  { value: 'quiz', label: 'Quiz' },
-  { value: 'fill_blank', label: 'Complete the Missing Word' }
-]
+const GAME_TYPE_OPTIONS = ['word_scramble', 'matching_cards', 'quiz', 'fill_blank']
+
+const COPY = {
+  en: {
+    myGames: 'My Games', publicGames: 'Public Games', limit: 'You have reached the free limit',
+    remaining: (count: number) => `${count} free game${count !== 1 ? 's' : ''} remaining`,
+    used: (count: number) => `${count}/10 free games used`, upgradeTitle: 'Want to create more games?',
+    upgradeText: 'You have used all 10 free games. Upgrade to create unlimited games.', upgrade: 'Upgrade — Coming Soon',
+    sortBy: 'Sort by:', sorts: ['Newest first', 'Oldest first', 'Title A→Z', 'Title Z→A'], loadMore: 'Load more',
+    searchPlaceholder: 'Search by title...', search: 'Search', clear: 'Clear filters', allLanguages: 'All languages',
+    languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'], allAges: 'All ages', age: (age: number) => `Age ${age}`,
+    allTypes: 'All types', types: ['Word Scramble', 'Matching Cards', 'Quiz', 'Complete the Missing Word'],
+    noPublic: 'No public games found', played: (count: number) => `▶ Played ${count} ${count === 1 ? 'time' : 'times'}`,
+    play: 'Play', emptyTitle: 'No games yet', emptyText: 'Create your first English practice game', createFirst: 'Create First Game',
+  },
+  he: {
+    myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', limit: 'הגעתם למכסה החינמית',
+    remaining: (count: number) => `נותרו ${count} משחקים בחינם`, used: (count: number) => `${count}/10 משחקים חינמיים נוצלו`,
+    upgradeTitle: 'רוצים ליצור משחקים נוספים?', upgradeText: 'ניצלתם את כל 10 המשחקים החינמיים. שדרגו כדי ליצור משחקים ללא הגבלה.',
+    upgrade: 'שדרוג — בקרוב', sortBy: 'מיון:', sorts: ['החדשים ביותר', 'הישנים ביותר', 'כותרת א׳–ת׳', 'כותרת ת׳–א׳'],
+    loadMore: 'טעינת משחקים נוספים', searchPlaceholder: 'חיפוש לפי כותרת...', search: 'חיפוש', clear: 'ניקוי מסננים',
+    allLanguages: 'כל השפות', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'], allAges: 'כל הגילים',
+    age: (age: number) => `גיל ${age}`, allTypes: 'כל הסוגים', types: ['ערבוב אותיות', 'קלפים תואמים', 'חידון', 'השלמת המילה החסרה'],
+    noPublic: 'לא נמצאו משחקים ציבוריים', played: (count: number) => `▶ שוחק ${count} פעמים`, play: 'משחק',
+    emptyTitle: 'עדיין אין משחקים', emptyText: 'צרו את משחק התרגול הראשון שלכם באנגלית', createFirst: 'יצירת משחק ראשון',
+  },
+}
 
 export default function DashboardTabs({
   tab, sort, q, language, game_type, target_age, myGames, publicGames,
-  gameCount, gamesRemaining, isAtLimit, page, hasMoreMyGames, hasMorePublicGames
+  gameCount, gamesRemaining, isAtLimit, page, hasMoreMyGames, hasMorePublicGames, locale
 }: Props) {
   const router = useRouter()
   const pathname = usePathname()
+  const copy = COPY[locale]
 
   const [searchInput, setSearchInput] = useState(q)
   const [selectedLanguage, setSelectedLanguage] = useState(language)
@@ -69,6 +90,7 @@ export default function DashboardTabs({
 
   function buildUrl(overrides: Record<string, string>, nextPage = 1) {
     const params = new URLSearchParams()
+    params.set('lang', locale)
     params.set('tab', overrides.tab ?? tab)
     params.set('sort', overrides.sort ?? sort)
     params.set('q', overrides.q ?? q)
@@ -103,7 +125,7 @@ export default function DashboardTabs({
               : 'text-gray-500 hover:text-gray-700'
           }`}
         >
-          My Games
+          {copy.myGames}
         </button>
         <button
           id="tab-public-games"
@@ -116,7 +138,7 @@ export default function DashboardTabs({
               : 'text-gray-500 hover:text-gray-700'
           }`}
         >
-          Public Games
+          {copy.publicGames}
         </button>
       </div>
 
@@ -140,11 +162,11 @@ export default function DashboardTabs({
                 isAtLimit ? 'text-red-700' : gamesRemaining <= 3 ? 'text-yellow-700' : 'text-green-700'
                 }`}>
                 {isAtLimit
-                    ? 'You have reached the free limit'
-                    : `${gamesRemaining} free game${gamesRemaining !== 1 ? 's' : ''} remaining`}
+                    ? copy.limit
+                    : copy.remaining(gamesRemaining)}
                 </p>
                 <p className="text-xs text-gray-400 mt-0.5">
-                {gameCount}/10 free games used
+                {copy.used(gameCount)}
                 </p>
             </div>
 
@@ -166,16 +188,16 @@ export default function DashboardTabs({
                 className="bg-white rounded-2xl border-2 border-green-200 p-6 text-center space-y-3"
             >
                 <p className="text-3xl">🚀</p>
-                <p className="font-bold text-gray-800">Want to create more games?</p>
+                <p className="font-bold text-gray-800">{copy.upgradeTitle}</p>
                 <p className="text-sm text-gray-500">
-                You have used all 10 free games. Upgrade to create unlimited games.
+                {copy.upgradeText}
                 </p>
                 <button
                 id="upgrade-button"
                 disabled
                 className="w-full bg-green-600 text-white font-semibold py-3 rounded-xl opacity-50 cursor-not-allowed"
                 >
-                Upgrade — Coming Soon
+                {copy.upgrade}
                 </button>
             </div>
             )}
@@ -183,21 +205,21 @@ export default function DashboardTabs({
             {/* Sort controls - hidden when at limit*/}
             {!isAtLimit && (
                 <div id="sort-controls" className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm text-gray-500 font-medium">Sort by:</span>
-                    {SORT_OPTIONS.map(option => (
+                    <span className="text-sm text-gray-500 font-medium">{copy.sortBy}</span>
+                    {SORT_OPTIONS.map((option, index) => (
                     <button
-                        key={option.value}
-                        id={`sort-${option.value}`}
+                        key={option}
+                        id={`sort-${option}`}
                         onClick={() => {
-                        router.push(buildUrl({ sort: option.value }, 1))
+                        router.push(buildUrl({ sort: option }, 1))
                         }}
                         className={`text-sm px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                        sort === option.value
+                        sort === option
                             ? 'bg-green-600 text-white'
                             : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                         }`}
                     >
-                        {option.label}
+                        {copy.sorts[index]}
                     </button>
                     ))}
                 </div>
@@ -212,6 +234,7 @@ export default function DashboardTabs({
                     key={game.id}
                     game={game}
                     showControls
+                    locale={locale}
                   />
                 ))}
               </div>
@@ -222,13 +245,13 @@ export default function DashboardTabs({
                     onClick={() => router.push(buildUrl({}, currentPage + 1))}
                     className="rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition-colors hover:bg-green-100"
                   >
-                    Load more
+                    {copy.loadMore}
                   </button>
                 </div>
               )}
             </>
           ) : (
-            <EmptyState />
+            <EmptyState locale={locale} />
           )}
         </div>
       )}
@@ -248,7 +271,7 @@ export default function DashboardTabs({
                 value={searchInput}
                 onChange={e => setSearchInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Search by title..."
+                placeholder={copy.searchPlaceholder}
                 className="flex-1 min-w-[220px] border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
               />
               <button
@@ -256,7 +279,7 @@ export default function DashboardTabs({
                 onClick={handleSearch}
                 className="bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors shadow"
               >
-                Search
+                {copy.search}
               </button>
               {(q || language || game_type || target_age) && (
                 <button
@@ -270,7 +293,7 @@ export default function DashboardTabs({
                   }}
                   className="bg-red-50 hover:bg-red-100 text-red-600 font-medium px-3 py-2.5 rounded-xl text-sm transition-colors border border-red-200"
                 >
-                  Clear filters
+                  {copy.clear}
                 </button>
               )}
             </div>
@@ -284,9 +307,9 @@ export default function DashboardTabs({
                 onChange={e => setSelectedLanguage(e.target.value)}
                 className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
               >
-                <option value="">All languages</option>
-                {LANGUAGE_OPTIONS.map(l => (
-                  <option key={l} value={l}>{l}</option>
+                <option value="">{copy.allLanguages}</option>
+                {LANGUAGE_OPTIONS.map((l, index) => (
+                  <option key={l} value={l}>{copy.languages[index]}</option>
                 ))}
               </select>
 
@@ -297,12 +320,12 @@ export default function DashboardTabs({
                 onChange={e => setSelectedAge(e.target.value)}
                 className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
               >
-                <option value="">All ages</option>
+                <option value="">{copy.allAges}</option>
                 {Array.from(
                   { length: MAX_RECOMMENDED_AGE - MIN_RECOMMENDED_AGE + 1 },
                   (_, index) => MIN_RECOMMENDED_AGE + index
                 ).map(age => (
-                  <option key={age} value={age}>Age {age}</option>
+                  <option key={age} value={age}>{copy.age(age)}</option>
                 ))}
               </select>
 
@@ -313,9 +336,9 @@ export default function DashboardTabs({
                 onChange={e => setSelectedType(e.target.value)}
                 className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
               >
-                <option value="">All types</option>
-                {GAME_TYPE_OPTIONS.map(t => (
-                  <option key={t.value} value={t.value}>{t.label}</option>
+                <option value="">{copy.allTypes}</option>
+                {GAME_TYPE_OPTIONS.map((type, index) => (
+                  <option key={type} value={type}>{copy.types[index]}</option>
                 ))}
               </select>
 
@@ -331,6 +354,7 @@ export default function DashboardTabs({
                     key={game.id}
                     game={game}
                     showControls={false}
+                    locale={locale}
                   />
                 ))}
               </div>
@@ -341,7 +365,7 @@ export default function DashboardTabs({
                     onClick={() => router.push(buildUrl({}, currentPage + 1))}
                     className="rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition-colors hover:bg-green-100"
                   >
-                    Load more
+                    {copy.loadMore}
                   </button>
                 </div>
               )}
@@ -349,7 +373,7 @@ export default function DashboardTabs({
           ) : (
             <div id="no-public-games" className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-200">
               <p className="text-4xl mb-3">🔍</p>
-              <p className="text-gray-500">No public games found</p>
+              <p className="text-gray-500">{copy.noPublic}</p>
             </div>
           )}
         </div>
@@ -359,7 +383,13 @@ export default function DashboardTabs({
 }
 
 // ── Game card ────────────────────────────────────────────────────
-function GameCard({ game, showControls }: { game: Game; showControls: boolean }) {
+function GameCard({ game, showControls, locale }: { game: Game; showControls: boolean; locale: AppLocale }) {
+  const copy = COPY[locale]
+  const typeIndex = GAME_TYPE_OPTIONS.indexOf(game.game_type)
+  const gameTypeLabel = typeIndex >= 0 ? copy.types[typeIndex] : game.game_type.replace('_', ' ')
+  const languageIndex = LANGUAGE_OPTIONS.indexOf(game.translation_language)
+  const languageLabel = languageIndex >= 0 ? copy.languages[languageIndex] : game.translation_language
+
   return (
     <div
       id={`game-card-${game.id}`}
@@ -371,28 +401,28 @@ function GameCard({ game, showControls }: { game: Game; showControls: boolean })
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
           <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium whitespace-nowrap">
-            {game.game_type.replace('_', ' ')}
+            {gameTypeLabel}
           </span>
           <span className="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded-full font-medium">
-            {game.translation_language}
+            {languageLabel}
           </span>
           {game.target_age !== null && (
             <span className="text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded-full font-medium">
-              Age {game.target_age}
+              {copy.age(game.target_age)}
             </span>
           )}
         </div>
       </div>
 
       <p id={`game-date-${game.id}`} className="text-xs text-gray-400">
-        {new Date(game.created_at).toLocaleDateString('en-IL', {
+        {new Date(game.created_at).toLocaleDateString(locale === 'he' ? 'he-IL' : 'en-IL', {
           day: 'numeric', month: 'short', year: 'numeric'
         })}
       </p>
 
       {!showControls && (
         <p id={`game-plays-${game.id}`} className="text-xs font-medium text-gray-500">
-          ▶ Played {game.play_count ?? 0} {(game.play_count ?? 0) === 1 ? 'time' : 'times'}
+          {copy.played(game.play_count ?? 0)}
         </p>
       )}
 
@@ -402,14 +432,14 @@ function GameCard({ game, showControls }: { game: Game; showControls: boolean })
           href={`/play/${game.id}`}
           className="flex-1 text-center text-sm bg-green-50 hover:bg-green-100 text-green-700 font-medium px-3 py-2 rounded-lg transition-colors"
         >
-          Play
+          {copy.play}
         </Link>
-        <CopyLinkButton gameId={game.id} />
+        <CopyLinkButton gameId={game.id} locale={locale} />
         {showControls && (
           <>
-            <EditGameButton gameId={game.id} />
-            <TogglePublicButton gameId={game.id} isPublic={game.is_public} targetAge={game.target_age} />
-            <DeleteGameButton gameId={game.id} />
+            <EditGameButton gameId={game.id} locale={locale} />
+            <TogglePublicButton gameId={game.id} isPublic={game.is_public} targetAge={game.target_age} locale={locale} />
+            <DeleteGameButton gameId={game.id} locale={locale} />
           </>
         )}
       </div>
@@ -418,17 +448,18 @@ function GameCard({ game, showControls }: { game: Game; showControls: boolean })
 }
 
 // ── Empty state ──────────────────────────────────────────────────
-function EmptyState() {
+function EmptyState({ locale }: { locale: AppLocale }) {
+  const copy = COPY[locale]
   return (
     <div id="empty-state" className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-200">
       <p className="text-5xl mb-4">🎮</p>
-      <h3 className="text-lg font-semibold text-gray-700">No games yet</h3>
-      <p className="text-gray-400 mt-1 mb-6">Create your first word scramble game</p>
+      <h3 className="text-lg font-semibold text-gray-700">{copy.emptyTitle}</h3>
+      <p className="text-gray-400 mt-1 mb-6">{copy.emptyText}</p>
       <Link
-        href="/dashboard/create"
+        href={`/dashboard/create?lang=${locale}`}
         className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-3 rounded-xl transition-colors"
       >
-        Create First Game
+        {copy.createFirst}
       </Link>
     </div>
   )

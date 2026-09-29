@@ -2,15 +2,20 @@ import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import DashboardTabs from '../../components/DashboardTabs'
 import { FREE_GAME_LIMIT, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
+import { getAppLocale } from '@/lib/site-language'
 
 const PAGE_SIZE = 12
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; sort?: string; q?: string; language?: string; game_type?: string; target_age?: string; page?: string }>
+  searchParams: Promise<{ lang?: string; tab?: string; sort?: string; q?: string; language?: string; game_type?: string; target_age?: string; page?: string }>
 }) {
   const params = await searchParams
+  const locale = getAppLocale(params.lang)
+  const copy = locale === 'he'
+    ? { games: 'משחקים', importList: 'ייבוא רשימה', newGame: 'משחק חדש' }
+    : { games: 'Games', importList: 'Import list', newGame: 'New Game' }
   const tab = params.tab ?? 'my'
   const sort = params.sort ?? 'newest'
   const q = params.q ?? ''
@@ -81,19 +86,19 @@ export default async function DashboardPage({
 
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-800">Games</h2>
+        <h2 className="text-2xl font-bold text-gray-800">{copy.games}</h2>
         <div className="flex items-center gap-2">
           <Link
-            href="/dashboard/bulk-create"
+            href={`/dashboard/bulk-create?lang=${locale}`}
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-xl transition-colors duration-200"
           >
-            Import list
+            {copy.importList}
           </Link>
           <Link
-            href="/dashboard/create"
+            href={`/dashboard/create?lang=${locale}`}
             className="bg-green-600 hover:bg-green-700 text-white font-medium px-4 py-2.5 rounded-xl transition-colors duration-200"
           >
-            New Game
+            {copy.newGame}
           </Link>
         </div>
       </div>
@@ -114,6 +119,7 @@ export default async function DashboardPage({
         page={page}
         hasMoreMyGames={hasMoreMyGames}
         hasMorePublicGames={hasMorePublicGames}
+        locale={locale}
       />
     </div>
   )

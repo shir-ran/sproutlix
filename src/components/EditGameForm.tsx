@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { AppLocale } from '@/lib/site-language';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -49,8 +50,10 @@ type Game = {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export default function EditGameForm({ game }: { game: Game }) {
+export default function EditGameForm({ game, locale }: { game: Game; locale: AppLocale }) {
   const router = useRouter();
+  const isHebrew = locale === 'he';
+  const t = (english: string, hebrew: string) => isHebrew ? hebrew : english;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -93,12 +96,12 @@ export default function EditGameForm({ game }: { game: Game }) {
   // Quiz / fill-blank: update one wrong answer in the wrong_answers array
   function updateWrongAnswer(itemIndex: number, wrongIndex: number, value: string) {
     setItems((prev) => {
-      const next = [...prev];
+      const next = [...prev] as Array<WordScrambleItem | MatchingCardItem | QuizItem | FillBlankItem>;
       // Narrow the item to one that has wrong_answers (QuizItem | FillBlankItem)
-      const item = next[itemIndex] as unknown as QuizItem | FillBlankItem;
+      const item = next[itemIndex] as QuizItem | FillBlankItem;
       const wrongAnswers = [...item.wrong_answers];
       wrongAnswers[wrongIndex] = value;
-      next[itemIndex] = { ...(item as any), wrong_answers: wrongAnswers } as any;
+      next[itemIndex] = { ...item, wrong_answers: wrongAnswers };
       return next as typeof prev;
     });
   }
@@ -130,13 +133,13 @@ export default function EditGameForm({ game }: { game: Game }) {
     setSaving(false);
 
     if (!res.ok) {
-      setError('Failed to save. Please try again.');
+      setError(t('Failed to save. Please try again.', 'השמירה נכשלה. נסו שוב.'));
       return;
     }
 
     setSuccess(true);
     // Bounce back to dashboard after a short success flash
-    setTimeout(() => router.push('/dashboard'), 1500);
+    setTimeout(() => router.push(`/dashboard?lang=${locale}`), 1500);
   }
 
   // ── Render ───────────────────────────────────────────────────────────────────
@@ -176,7 +179,7 @@ export default function EditGameForm({ game }: { game: Game }) {
 
       {/* ── Top-level fields ── */}
       <div id="edit-title-section" style={sectionStyle}>
-        <label style={labelStyle}>Game Title</label>
+        <label style={labelStyle}>{t('Game Title', 'שם המשחק')}</label>
         <input
           id="edit-title-input"
           style={inputStyle}
@@ -186,7 +189,7 @@ export default function EditGameForm({ game }: { game: Game }) {
       </div>
 
       <div id="edit-instructions-section" style={sectionStyle}>
-        <label style={labelStyle}>Instructions (optional)</label>
+        <label style={labelStyle}>{t('Instructions (optional)', 'הוראות (אופציונלי)')}</label>
         <textarea
           id="edit-instructions-input"
           style={{ ...inputStyle, minHeight: '80px', resize: 'vertical' }}
@@ -196,7 +199,7 @@ export default function EditGameForm({ game }: { game: Game }) {
       </div>
 
       <div id="edit-wrong-message-section" style={sectionStyle}>
-        <label style={labelStyle}>Wrong Answer Message (optional)</label>
+        <label style={labelStyle}>{t('Wrong Answer Message (optional)', 'הודעה לתשובה שגויה (אופציונלי)')}</label>
         <input
           id="edit-wrong-message-input"
           style={inputStyle}
@@ -206,7 +209,7 @@ export default function EditGameForm({ game }: { game: Game }) {
       </div>
 
       <div id="edit-finished-message-section" style={sectionStyle}>
-        <label style={labelStyle}>Finished Message (optional)</label>
+        <label style={labelStyle}>{t('Finished Message (optional)', 'הודעת סיום (אופציונלי)')}</label>
         <input
           id="edit-finished-message-input"
           style={inputStyle}
@@ -222,24 +225,24 @@ export default function EditGameForm({ game }: { game: Game }) {
       {game.game_type === 'word_scramble' && (
         <div id="edit-word-scramble-items">
           <h2 style={{ fontWeight: '700', color: '#15803d', marginBottom: '1rem' }}>
-            Words ({items.length})
+            {t('Words', 'מילים')} ({items.length})
           </h2>
           {(items as WordScrambleItem[]).map((item, i) => (
             <div key={item.id} id={`edit-word-item-${i}`} style={itemCardStyle}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={labelStyle}>English Word</label>
+                  <label style={labelStyle}>{t('English Word', 'מילה באנגלית')}</label>
                   <input
                     style={inputStyle}
                     value={item.correct_answer}
                     onChange={(e) => updateWordScrambleAnswer(i, e.target.value)}
                   />
                   <p style={{ fontSize: '0.75rem', color: '#9ca3af', marginTop: '0.25rem' }}>
-                    Scrambled letters auto-update
+                    {t('Scrambled letters auto-update', 'האותיות המעורבבות מתעדכנות אוטומטית')}
                   </p>
                 </div>
                 <div>
-                  <label style={labelStyle}>Translation (clue)</label>
+                  <label style={labelStyle}>{t('Translation (clue)', 'תרגום (רמז)')}</label>
                   <input
                     style={inputStyle}
                     value={item.clue}
@@ -255,13 +258,13 @@ export default function EditGameForm({ game }: { game: Game }) {
       {game.game_type === 'matching_cards' && (
         <div id="edit-matching-cards-items">
           <h2 style={{ fontWeight: '700', color: '#15803d', marginBottom: '1rem' }}>
-            Word Pairs ({items.length})
+            {t('Word Pairs', 'זוגות מילים')} ({items.length})
           </h2>
           {(items as MatchingCardItem[]).map((item, i) => (
             <div key={item.id} id={`edit-card-item-${i}`} style={itemCardStyle}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={labelStyle}>English</label>
+                  <label style={labelStyle}>{t('English', 'אנגלית')}</label>
                   <input
                     style={inputStyle}
                     value={item.english}
@@ -269,7 +272,7 @@ export default function EditGameForm({ game }: { game: Game }) {
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Translation</label>
+                  <label style={labelStyle}>{t('Translation', 'תרגום')}</label>
                   <input
                     style={inputStyle}
                     value={item.translation}
@@ -285,12 +288,12 @@ export default function EditGameForm({ game }: { game: Game }) {
       {game.game_type === 'quiz' && (
         <div id="edit-quiz-items">
           <h2 style={{ fontWeight: '700', color: '#15803d', marginBottom: '1rem' }}>
-            Questions ({items.length})
+            {t('Questions', 'שאלות')} ({items.length})
           </h2>
           {(items as QuizItem[]).map((item, i) => (
             <div key={item.id} id={`edit-quiz-item-${i}`} style={itemCardStyle}>
               <div style={{ marginBottom: '0.75rem' }}>
-                <label style={labelStyle}>Question</label>
+                <label style={labelStyle}>{t('Question', 'שאלה')}</label>
                 <input
                   style={inputStyle}
                   value={item.question}
@@ -298,7 +301,7 @@ export default function EditGameForm({ game }: { game: Game }) {
                 />
               </div>
               <div style={{ marginBottom: '0.75rem' }}>
-                <label style={labelStyle}>Correct Answer</label>
+                <label style={labelStyle}>{t('Correct Answer', 'תשובה נכונה')}</label>
                 <input
                   style={inputStyle}
                   value={item.correct_answer}
@@ -306,20 +309,20 @@ export default function EditGameForm({ game }: { game: Game }) {
                 />
               </div>
               <div style={{ marginBottom: '0.75rem' }}>
-                <label style={labelStyle}>Wrong Answers</label>
+                <label style={labelStyle}>{t('Wrong Answers', 'תשובות שגויות')}</label>
                 {item.wrong_answers.map((wa, wi) => (
                   <input
                     key={wi}
                     style={{ ...inputStyle, marginBottom: '0.4rem' }}
                     value={wa}
                     onChange={(e) => updateWrongAnswer(i, wi, e.target.value)}
-                    placeholder={`Wrong answer ${wi + 1}`}
+                    placeholder={isHebrew ? `תשובה שגויה ${wi + 1}` : `Wrong answer ${wi + 1}`}
                   />
                 ))}
               </div>
               {game.payload.quiz_mode === 'grammar' && (
                 <div>
-                  <label style={labelStyle}>Explanation (optional)</label>
+                  <label style={labelStyle}>{t('Explanation (optional)', 'הסבר (אופציונלי)')}</label>
                   <textarea
                     style={{ ...inputStyle, minHeight: '60px', resize: 'vertical' }}
                     value={item.explanation ?? ''}
@@ -335,13 +338,13 @@ export default function EditGameForm({ game }: { game: Game }) {
       {game.game_type === 'fill_blank' && (
         <div id="edit-fill-blank-items">
           <h2 style={{ fontWeight: '700', color: '#15803d', marginBottom: '1rem' }}>
-            Sentences ({items.length})
+            {t('Sentences', 'משפטים')} ({items.length})
           </h2>
           {(items as FillBlankItem[]).map((item, i) => (
             <div key={item.id} id={`edit-fill-blank-item-${i}`} style={itemCardStyle}>
 
               <div style={{ marginBottom: '0.75rem' }}>
-                <label style={labelStyle}>Sentence (use ___ for the blank)</label>
+                <label style={labelStyle}>{t('Sentence (use ___ for the blank)', 'משפט (השתמשו ב-___ לסימון החסר)')}</label>
                 <input
                   style={inputStyle}
                   value={item.sentence}
@@ -350,7 +353,7 @@ export default function EditGameForm({ game }: { game: Game }) {
               </div>
 
               <div style={{ marginBottom: '0.75rem' }}>
-                <label style={labelStyle}>Correct Answer</label>
+                <label style={labelStyle}>{t('Correct Answer', 'תשובה נכונה')}</label>
                 <input
                   style={inputStyle}
                   value={item.correct_answer}
@@ -359,20 +362,20 @@ export default function EditGameForm({ game }: { game: Game }) {
               </div>
 
               <div style={{ marginBottom: '0.75rem' }}>
-                <label style={labelStyle}>Wrong Answers</label>
+                <label style={labelStyle}>{t('Wrong Answers', 'תשובות שגויות')}</label>
                 {item.wrong_answers.map((wa, wi) => (
                   <input
                     key={wi}
                     style={{ ...inputStyle, marginBottom: '0.4rem' }}
                     value={wa}
                     onChange={(e) => updateWrongAnswer(i, wi, e.target.value)}
-                    placeholder={`Wrong answer ${wi + 1}`}
+                    placeholder={isHebrew ? `תשובה שגויה ${wi + 1}` : `Wrong answer ${wi + 1}`}
                   />
                 ))}
               </div>
 
               <div>
-                <label style={labelStyle}>Explanation (optional)</label>
+                <label style={labelStyle}>{t('Explanation (optional)', 'הסבר (אופציונלי)')}</label>
                 <textarea
                   style={{ ...inputStyle, minHeight: '60px', resize: 'vertical' }}
                   value={item.explanation ?? ''}
@@ -392,7 +395,7 @@ export default function EditGameForm({ game }: { game: Game }) {
         )}
         {success && (
           <p style={{ color: '#16a34a', marginBottom: '0.75rem', fontSize: '0.9rem' }}>
-            Saved! Returning to dashboard...
+            {t('Saved! Returning to dashboard...', 'נשמר! חוזרים ללוח הבקרה...')}
           </p>
         )}
         <div style={{ display: 'flex', gap: '1rem' }}>
@@ -411,11 +414,11 @@ export default function EditGameForm({ game }: { game: Game }) {
               cursor: saving ? 'not-allowed' : 'pointer',
             }}
           >
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? t('Saving...', 'שומרים...') : t('Save Changes', 'שמירת השינויים')}
           </button>
           <button
             id="edit-cancel-button"
-            onClick={() => router.push('/dashboard')}
+            onClick={() => router.push(`/dashboard?lang=${locale}`)}
             style={{
               background: '#f3f4f6',
               color: '#374151',
@@ -427,7 +430,7 @@ export default function EditGameForm({ game }: { game: Game }) {
               cursor: 'pointer',
             }}
           >
-            Cancel
+            {t('Cancel', 'ביטול')}
           </button>
         </div>
       </div>

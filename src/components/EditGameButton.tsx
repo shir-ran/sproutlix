@@ -1,18 +1,20 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import type { AppLocale } from '@/lib/site-language';
 
 type Props = {
   gameId: string;
+  locale?: AppLocale;
 };
 
-export default function EditGameButton({ gameId }: Props) {
+export default function EditGameButton({ gameId, locale = 'en' }: Props) {
   const router = useRouter();
 
   return (
     <button
       id={`edit-game-btn-${gameId}`}
-      onClick={() => router.push(`/dashboard/edit/${gameId}`)}
+      onClick={() => router.push(`/dashboard/edit/${gameId}?lang=${locale}`)}
       style={{
         background: '#f59e0b',
         color: '#ffffff',
@@ -24,7 +26,7 @@ export default function EditGameButton({ gameId }: Props) {
         cursor: 'pointer',
       }}
     >
-      ✏️ Edit
+      ✏️ {locale === 'he' ? 'עריכה' : 'Edit'}
     </button>
   );
 }

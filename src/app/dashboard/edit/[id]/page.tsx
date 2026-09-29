@@ -1,18 +1,23 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect, notFound } from 'next/navigation';
 import EditGameForm from '../../../../components/EditGameForm';
+import { getAppLocale, getDirection } from '@/lib/site-language';
 
 export default async function EditGamePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }) {
   const supabase = await createClient();
   const { id } = await params;
+  const { lang } = await searchParams;
+  const locale = getAppLocale(lang);
 
   // Auth check
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/');
+  if (!user) redirect(`/login?lang=${locale}`);
 
   // Fetch the game — must belong to this user
   const { data: game, error } = await supabase
@@ -27,6 +32,8 @@ export default async function EditGamePage({
   return (
     <main
       id="edit-game-page"
+      lang={locale}
+      dir={getDirection(locale)}
       style={{
         minHeight: '100vh',
         background: 'linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)',
@@ -53,13 +60,15 @@ export default async function EditGamePage({
             marginBottom: '0.25rem',
           }}
         >
-          Edit Game
+          {locale === 'he' ? 'עריכת משחק' : 'Edit Game'}
         </h1>
         <p style={{ color: '#6b7280', marginBottom: '2rem', fontSize: '0.95rem' }}>
-          Changes are saved directly to the database. No AI is used.
+          {locale === 'he'
+            ? 'השינויים נשמרים ישירות במסד הנתונים, ללא שימוש ב-AI.'
+            : 'Changes are saved directly to the database. No AI is used.'}
         </p>
 
-        <EditGameForm game={game} />
+        <EditGameForm game={game} locale={locale} />
       </div>
     </main>
   );

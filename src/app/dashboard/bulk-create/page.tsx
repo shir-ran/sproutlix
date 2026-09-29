@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import BulkWordReview from '@/components/BulkWordReview';
+import { getAppLocale } from '@/lib/site-language';
 import {
   DEFAULT_BULK_GAME_TYPES,
   DEFAULT_QUESTION_COUNT,
@@ -28,6 +29,10 @@ function suggestedListGameCount(wordCount: number) {
 
 export default function BulkCreatePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const locale = getAppLocale(searchParams.get('lang') ?? undefined);
+  const isHebrew = locale === 'he';
+  const t = (english: string, hebrew: string) => isHebrew ? hebrew : english;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // ── State ────────────────────────────────────────────────────────────────
@@ -80,8 +85,8 @@ export default function BulkCreatePage() {
       const res = await fetch('/api/extract-words', { method: 'POST', body: formData });
       const data = await res.json();
       if (!res.ok) {
-        if (data.error === 'rate_limited') throw new Error(`Please wait ${data.retryAfterSeconds ?? 60} seconds before processing another file.`);
-        throw new Error(data.error || 'Extraction failed');
+        if (data.error === 'rate_limited') throw new Error(t(`Please wait ${data.retryAfterSeconds ?? 60} seconds before processing another file.`, `המתינו ${data.retryAfterSeconds ?? 60} שניות לפני עיבוד קובץ נוסף.`));
+        throw new Error(data.error || t('Extraction failed', 'חילוץ המילים נכשל'));
       }
 
       setWords(data.words);
@@ -93,7 +98,7 @@ export default function BulkCreatePage() {
       // Skip step 2 if nothing flagged
       setStep(data.flagged?.length > 0 ? 2 : 3);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to process file');
+      setError(err instanceof Error ? err.message : t('Failed to process file', 'עיבוד הקובץ נכשל'));
     } finally {
       setIsLoading(false);
     }
@@ -101,8 +106,8 @@ export default function BulkCreatePage() {
 
   // ── Step 3 → 4: Generate ─────────────────────────────────────────────────
   async function handleGenerate() {
-    if (!titlePrefix.trim()) { setError('Please enter a title prefix.'); return; }
-    if (gameTypes.length === 0) { setError('Please select at least one game type.'); return; }
+    if (!titlePrefix.trim()) { setError(t('Please enter a title prefix.', 'הזינו תחילית לשם המשחק.')); return; }
+    if (gameTypes.length === 0) { setError(t('Please select at least one game type.', 'בחרו לפחות סוג משחק אחד.')); return; }
     setStep(4);
     setIsLoading(true);
     setError('');
@@ -126,24 +131,27 @@ export default function BulkCreatePage() {
       if (!res.ok) {
         if (data.error === 'free_limit_reached') {
           setError(
-            `You only have ${data.remaining} free slot${data.remaining === 1 ? '' : 's'} remaining, but this would create ${data.needed} games. Please upgrade or reduce your word list.`
+            t(
+              `You only have ${data.remaining} free slot${data.remaining === 1 ? '' : 's'} remaining, but this would create ${data.needed} games. Please upgrade or reduce your word list.`,
+              `נותרו לכם ${data.remaining} משחקים חינמיים, אך הפעולה תיצור ${data.needed} משחקים. צמצמו את הרשימה או שדרגו את החשבון.`
+            )
           );
           setStep(3);
           return;
         }
         if (data.error === 'rate_limited') {
-          setError(`Please wait ${data.retryAfterSeconds ?? 60} seconds before generating another batch.`);
+          setError(t(`Please wait ${data.retryAfterSeconds ?? 60} seconds before generating another batch.`, `המתינו ${data.retryAfterSeconds ?? 60} שניות לפני יצירת אוסף נוסף.`));
           setStep(3);
           return;
         }
-        throw new Error(data.error || 'Generation failed');
+        throw new Error(data.error || t('Generation failed', 'יצירת המשחקים נכשלה'));
       }
 
       setCreatedGames(data.games);
       setFailures(data.failures ?? []);
       setStep(5);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Generation failed');
+      setError(err instanceof Error ? err.message : t('Generation failed', 'יצירת המשחקים נכשלה'));
       setStep(3);
     } finally {
       setIsLoading(false);
@@ -174,9 +182,9 @@ export default function BulkCreatePage() {
 
       {/* Header */}
       <div>
-        <h2 className="text-2xl font-bold text-gray-800">Bulk Game Creator</h2>
+        <h2 className="text-2xl font-bold text-gray-800">{t('Bulk Game Creator', 'יצירת כמה משחקים יחד')}</h2>
         <p className="text-gray-500 mt-1">
-          Upload a word list and create multiple games at once
+          {t('Upload a word list and create multiple games at once', 'העלו רשימת מילים וצרו כמה משחקים בפעולה אחת')}
         </p>
       </div>
 
@@ -202,11 +210,11 @@ export default function BulkCreatePage() {
 
         ))}
         <span className="ml-2 text-sm text-gray-400">
-          {step === 1 && 'Upload file'}
-          {step === 2 && 'Review flagged words'}
-          {step === 3 && 'Configure games'}
-          {step === 4 && 'Generating...'}
-          {step === 5 && 'Done!'}
+          {step === 1 && t('Upload file', 'העלאת קובץ')}
+          {step === 2 && t('Review flagged words', 'בדיקת מילים שסומנו')}
+          {step === 3 && t('Configure games', 'הגדרת המשחקים')}
+          {step === 4 && t('Generating...', 'יוצרים...')}
+          {step === 5 && t('Done!', 'הסתיים!')}
         </span>
       </div>
 
@@ -215,10 +223,10 @@ export default function BulkCreatePage() {
         <div className={cardClass}>
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
-              Upload your word list
+              {t('Upload your word list', 'העלו את רשימת המילים')}
             </label>
             <p className="text-xs text-gray-400">
-              Accepted: images (JPG, PNG), PDF, Word documents (DOCX), or text files (TXT, CSV)
+              {t('Accepted: images (JPG, PNG), PDF, Word documents (DOCX), or text files (TXT, CSV)', 'אפשר להעלות תמונות (JPG, PNG), קובצי PDF, מסמכי Word ‏(DOCX) או קובצי טקסט (TXT, CSV)')}
             </p>
 
             <div
@@ -245,15 +253,15 @@ export default function BulkCreatePage() {
                   <div className="text-3xl">📄</div>
                   <p className="font-semibold text-green-700">{selectedFile.name}</p>
                   <p className="text-xs text-gray-400">
-                    {(selectedFile.size / 1024).toFixed(1)} KB — tap to change
+                    {(selectedFile.size / 1024).toFixed(1)} KB — {t('tap to change', 'לחצו כדי להחליף')}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-2">
                   <div className="text-4xl">📁</div>
-                  <p className="font-semibold text-gray-600">Tap to upload or take a photo</p>
+                  <p className="font-semibold text-gray-600">{t('Tap to upload or take a photo', 'לחצו להעלאת קובץ או לצילום תמונה')}</p>
                   <p className="text-xs text-gray-400">
-                    On mobile, this opens your camera or file picker
+                    {t('On mobile, this opens your camera or file picker', 'בטלפון ייפתחו המצלמה או בורר הקבצים')}
                   </p>
                 </div>
               )}
@@ -277,16 +285,17 @@ export default function BulkCreatePage() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
                 </svg>
-                Extracting words...
+                {t('Extracting words...', 'מחלצים מילים...')}
               </span>
-            ) : '🔍 Extract Words'}
+            ) : t('🔍 Extract Words', '🔍 חילוץ מילים')}
           </button>
         </div>
       )}
 
       {/* ── STEP 2: Flagged words review ── */}
       {step === 2 && (
-        <BulkWordReview
+          <BulkWordReview
+            locale={locale}
             wordCount={words.length}
             summary={summary}
             flagged={flagged}
@@ -313,30 +322,30 @@ export default function BulkCreatePage() {
           {/* Summary reminder */}
           <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
             <p className="text-sm text-blue-800">
-              <span className="font-semibold">{finalWords.length} words</span> — {summary}
+              <span className="font-semibold">{finalWords.length} {t('words', 'מילים')}</span> — {summary}
             </p>
           </div>
 
           {/* Title prefix */}
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
-              Game Title Prefix
+              {t('Game Title Prefix', 'תחילית לשם המשחק')}
             </label>
             <p className="text-xs text-gray-400">
-              For example: &quot;Animals Unit — Matching Cards&quot;. A group number is added only when list splitting is enabled.
+              {t('For example: “Animals Unit — Matching Cards”. A group number is added only when list splitting is enabled.', 'לדוגמה: „יחידת בעלי חיים — קלפים תואמים”. מספר קבוצה יתווסף רק אם הרשימה מחולקת.')}
             </p>
             <input
               type="text"
               value={titlePrefix}
               onChange={e => setTitlePrefix(e.target.value)}
-              placeholder="e.g. Animals Unit"
+              placeholder={t('e.g. Animals Unit', 'לדוגמה: יחידת בעלי חיים')}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
             />
           </div>
 
           {/* Game types */}
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Game Types</label>
+            <label className="block text-sm font-medium text-gray-700">{t('Game Types', 'סוגי משחקים')}</label>
             <div className="flex flex-col gap-2">
               {GAME_TYPE_OPTIONS.map(opt => (
                 <label key={opt.value} className="flex items-center gap-3 cursor-pointer">
@@ -351,7 +360,11 @@ export default function BulkCreatePage() {
                     }}
                     className="w-4 h-4 accent-green-600"
                   />
-                  <span className="text-sm font-medium text-gray-700">{opt.label}</span>
+                  <span className="text-sm font-medium text-gray-700">{
+                    isHebrew
+                      ? ({ word_scramble: 'ערבוב אותיות', matching_cards: 'קלפים תואמים', quiz: 'חידון', fill_blank: 'השלמת מילה' } as Record<string, string>)[opt.value] ?? opt.label
+                      : opt.label
+                  }</span>
                 </label>
               ))}
             </div>
@@ -363,10 +376,13 @@ export default function BulkCreatePage() {
             <div className="space-y-3 rounded-xl border-2 border-green-200 bg-green-50 p-4">
               <div>
                 <label htmlFor="list-game-count" className="block text-sm font-bold text-green-900">
-                  How many games should this word list be split between?
+                  {t('How many games should this word list be split between?', 'לכמה קבוצות משחקים לחלק את רשימת המילים?')}
                 </label>
                 <p className="mt-1 text-xs leading-5 text-green-800/70">
-                  You have {finalWords.length} words. They will be distributed evenly, with every word assigned to one group.
+                  {t(
+                    `You have ${finalWords.length} words. They will be distributed evenly, with every word assigned to one group.`,
+                    `יש ברשימה ${finalWords.length} מילים. הן יחולקו באופן שווה, וכל מילה תשויך לקבוצה אחת.`
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-4">
@@ -380,11 +396,16 @@ export default function BulkCreatePage() {
                   className="w-24 rounded-xl border border-green-300 bg-white px-4 py-3 text-center text-lg font-black text-green-800 focus:outline-none focus:ring-2 focus:ring-green-500"
                 />
                 <p className="text-sm text-green-900">
-                  {effectiveListGameCount} word group{effectiveListGameCount !== 1 ? 's' : ''} × {gameTypes.length} selected type{gameTypes.length !== 1 ? 's' : ''}
+                  {isHebrew
+                    ? `${effectiveListGameCount} קבוצות מילים × ${gameTypes.length} סוגי משחק שנבחרו`
+                    : `${effectiveListGameCount} word group${effectiveListGameCount !== 1 ? 's' : ''} × ${gameTypes.length} selected type${gameTypes.length !== 1 ? 's' : ''}`}
                 </p>
               </div>
               <p className="text-xs text-green-800/70">
-                Minimum {minimumListGameCount} so every source word fits within the maximum of {MAX_QUESTION_COUNT} items per game.
+                {t(
+                  `Minimum ${minimumListGameCount} so every source word fits within the maximum of ${MAX_QUESTION_COUNT} items per game.`,
+                  `נדרשות לפחות ${minimumListGameCount} קבוצות כדי שכל מילות המקור ייכנסו למגבלה של ${MAX_QUESTION_COUNT} פריטים במשחק.`
+                )}
               </p>
             </div>
           )}
@@ -392,22 +413,25 @@ export default function BulkCreatePage() {
           {/* Translation language */}
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
-              Translation Language
+              {t('Translation Language', 'שפת התרגום')}
             </label>
             <select
               value={translationLanguage}
               onChange={e => setTranslationLanguage(e.target.value)}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 transition"
             >
-              {LANGUAGE_OPTIONS.map(lang => (
-                <option key={lang} value={lang}>{lang}</option>
+              {LANGUAGE_OPTIONS.map((lang, index) => (
+                <option key={lang} value={lang}>{isHebrew ? ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'][index] : lang}</option>
               ))}
             </select>
           </div>
 
           {/* Live estimate */}
           <div className="bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-600">
-            📊 {effectiveListGameCount} word group{effectiveListGameCount !== 1 ? 's' : ''} × {gameTypes.length} type{gameTypes.length !== 1 ? 's' : ''} = <span className="font-black text-green-700">{estimatedGames} game{estimatedGames !== 1 ? 's' : ''}</span>
+            📊 {isHebrew
+              ? `${effectiveListGameCount} קבוצות מילים × ${gameTypes.length} סוגים = `
+              : `${effectiveListGameCount} word group${effectiveListGameCount !== 1 ? 's' : ''} × ${gameTypes.length} type${gameTypes.length !== 1 ? 's' : ''} = `}
+            <span className="font-black text-green-700">{isHebrew ? `${estimatedGames} משחקים` : `${estimatedGames} game${estimatedGames !== 1 ? 's' : ''}`}</span>
           </div>
 
           {error && (
@@ -421,7 +445,7 @@ export default function BulkCreatePage() {
             disabled={gameTypes.length === 0 || !titlePrefix.trim()}
             className="w-full bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white font-semibold py-4 rounded-xl transition-colors text-lg"
           >
-            ✨ Generate {estimatedGames} Games
+            {isHebrew ? `✨ יצירת ${estimatedGames} משחקים` : `✨ Generate ${estimatedGames} Games`}
           </button>
         </div>
       )}
@@ -432,9 +456,9 @@ export default function BulkCreatePage() {
           <div className="text-center space-y-6 py-8">
             <div className="text-5xl">⚙️</div>
             <div>
-              <p className="text-xl font-bold text-gray-800">Creating your games...</p>
+              <p className="text-xl font-bold text-gray-800">{t('Creating your games...', 'יוצרים את המשחקים שלכם...')}</p>
               <p className="text-gray-500 mt-1">
-                This may take a minute. Please don&apos;t close this page.
+                {t('This may take a minute. Please don’t close this page.', 'התהליך עשוי להימשך כדקה. אל תסגרו את העמוד.')}
               </p>
             </div>
             <svg className="animate-spin h-10 w-10 mx-auto text-green-600" viewBox="0 0 24 24" fill="none">
@@ -451,17 +475,17 @@ export default function BulkCreatePage() {
           <div className="text-center space-y-1">
             <div className="text-4xl">🎉</div>
             <h3 className="text-xl font-bold text-gray-800">
-              {createdGames.length} games created!
+              {isHebrew ? `נוצרו ${createdGames.length} משחקים!` : `${createdGames.length} games created!`}
             </h3>
             <p className="text-sm text-gray-500">
-              Share these links with your child
+              {t('Share these links with your child', 'שתפו את הקישורים האלה עם ילדכם')}
             </p>
           </div>
 
           {failures.length > 0 && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
-              <p className="font-semibold">{failures.length} game{failures.length === 1 ? '' : 's'} could not be created.</p>
-              <p className="mt-1">You can try generating those games again.</p>
+              <p className="font-semibold">{isHebrew ? `לא הצלחנו ליצור ${failures.length} משחקים.` : `${failures.length} game${failures.length === 1 ? '' : 's'} could not be created.`}</p>
+              <p className="mt-1">{t('You can try generating those games again.', 'אפשר לנסות ליצור שוב את המשחקים האלה.')}</p>
             </div>
           )}
 
@@ -470,7 +494,7 @@ export default function BulkCreatePage() {
             onClick={copyAllLinks}
             className="w-full border-2 border-green-500 text-green-700 font-semibold py-3 rounded-xl hover:bg-green-50 transition-colors"
           >
-            {allLinksCopied ? '✅ Copied!' : '📋 Copy All Links'}
+            {allLinksCopied ? t('✅ Copied!', '✅ הועתק!') : t('📋 Copy All Links', '📋 העתקת כל הקישורים')}
           </button>
 
           {/* Individual games */}
@@ -490,7 +514,7 @@ export default function BulkCreatePage() {
                   onClick={() => copyLink(game)}
                   className="flex-shrink-0 text-xs bg-white border border-gray-300 text-gray-600 font-medium px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors"
                 >
-                  Copy
+                  {t('Copy', 'העתקה')}
                 </button>
               </div>
             ))}
@@ -499,10 +523,10 @@ export default function BulkCreatePage() {
           {/* Actions */}
           <div className="flex gap-3">
             <button
-              onClick={() => router.push('/dashboard')}
+              onClick={() => router.push(`/dashboard?lang=${locale}`)}
               className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-xl transition-colors"
             >
-              Go to Dashboard
+              {t('Go to Dashboard', 'מעבר ללוח הבקרה')}
             </button>
             <button
               onClick={() => {
@@ -519,7 +543,7 @@ export default function BulkCreatePage() {
               }}
               className="flex-1 border border-gray-300 text-gray-600 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors"
             >
-              Create More
+              {t('Create More', 'יצירת משחקים נוספים')}
             </button>
           </div>
         </div>

@@ -1,58 +1,60 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import LocaleToggle from '@/components/LocaleToggle'
+import { landingCopy } from '@/lib/landing-copy'
 import { sampleGameCards } from '@/lib/sample-games'
+import { getAppLocale, getDirection } from '@/lib/site-language'
 
-export default function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
+  const locale = getAppLocale((await searchParams).lang)
+  const copy = landingCopy[locale]
+
   return (
-    <main className="min-h-screen bg-gradient-to-b from-green-50 via-white to-emerald-50 text-gray-800">
+    <main lang={locale} dir={getDirection(locale)} className="min-h-screen bg-gradient-to-b from-green-50 via-white to-emerald-50 text-gray-800">
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <p className="text-3xl font-black tracking-tight text-green-700">🌱 Sproutlix</p>
-          <nav aria-label="Sproutlix information" className="flex gap-3">
-            <Link href="/guide?lang=en" className="rounded-xl border-2 border-green-600 bg-white px-5 py-2.5 text-base font-bold text-green-700 shadow-sm transition hover:bg-green-50">
-              Parent guide
+          <nav aria-label="Sproutlix information" className="flex flex-wrap items-center gap-3">
+            <Link href={`/guide?lang=${locale}`} className="rounded-xl border-2 border-green-600 bg-white px-5 py-2.5 text-base font-bold text-green-700 shadow-sm transition hover:bg-green-50">
+              {copy.parentGuide}
             </Link>
-            <Link href="/about?lang=en" className="rounded-xl border-2 border-green-600 bg-green-600 px-5 py-2.5 text-base font-bold text-white shadow-sm transition hover:bg-green-700">
-              About Sproutlix
+            <Link href={`/about?lang=${locale}`} className="rounded-xl border-2 border-green-600 bg-green-600 px-5 py-2.5 text-base font-bold text-white shadow-sm transition hover:bg-green-700">
+              {copy.about}
             </Link>
-            <Link href="/login" className="rounded-xl border-2 border-green-600 bg-white px-5 py-2.5 text-base font-bold text-green-700 shadow-sm transition hover:bg-green-50">
-              Sign in
+            <Link href={`/login?lang=${locale}`} className="rounded-xl border-2 border-green-600 bg-white px-5 py-2.5 text-base font-bold text-green-700 shadow-sm transition hover:bg-green-50">
+              {copy.signIn}
             </Link>
+            <LocaleToggle locale={locale} englishHref="/?lang=en" hebrewHref="/?lang=he" />
           </nav>
         </header>
 
         <section className="py-12 lg:py-20">
           <div className="w-full">
             <p className="mb-4 inline-flex rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800">
-              Personalised English practice in minutes
+              {copy.badge}
             </p>
             <h1 className="max-w-5xl text-4xl font-black leading-tight tracking-tight text-gray-900 sm:text-6xl">
-              Turn your child&apos;s English homework into a game they&apos;ll want to play.
+              {copy.headline}
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-gray-600">
-              Upload a photo or file—or type a few words. Sproutlix turns your child&apos;s learning material into a personalised game at their level, ready to play and share on any device.
+              {copy.intro}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/login?mode=signup" className="rounded-xl bg-green-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-green-700">
-                Create your first game free
+              <Link href={`/login?mode=signup&lang=${locale}`} className="rounded-xl bg-green-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-green-700">
+                {copy.createFree}
               </Link>
               <Link href="#sample-games" className="rounded-xl border-2 border-green-600 bg-white px-6 py-3 font-bold text-green-700 transition hover:bg-green-50">
-                Play a sample
+                {copy.playSample}
               </Link>
               <Link href="#photo-to-game" className="px-3 py-3 font-bold text-gray-600 transition hover:text-green-700 hover:underline">
-                See how it works ↓
+                {copy.seeHow}
               </Link>
             </div>
             <p className="mt-4 text-sm font-semibold text-gray-500">
-              Free to start · Your first 10 games are free · Children play without an account
+              {copy.trust}
             </p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                ['Start with their real material', 'Upload a photo or file, paste a list, or begin with just three words or sentences.'],
-                ['Made for your child', 'Choose the language, game type and length. Personalise the instructions and feedback.'],
-                ['Ready in minutes', 'Sproutlix uses AI to build a complete activity from the material you provide.'],
-                ['Share with one link', 'Children can play on a phone, tablet or computer—without creating an account.'],
-              ].map(([title, description]) => (
+              {copy.benefits.map(([title, description]) => (
                 <div key={title} className="rounded-2xl border border-green-100 bg-white/80 p-4 shadow-sm">
                   <p className="font-bold text-green-800">{title}</p>
                   <p className="mt-1 text-sm leading-5 text-gray-500">{description}</p>
@@ -65,38 +67,38 @@ export default function HomePage() {
 
         <section id="photo-to-game" aria-labelledby="photo-to-game-heading" className="scroll-mt-6 py-16">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-700">See how it works</p>
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-700">{copy.howEyebrow}</p>
             <h2 id="photo-to-game-heading" className="mt-2 text-3xl font-black text-gray-900 sm:text-4xl">
-              From a classroom photo to a playable game in minutes
+              {copy.howTitle}
             </h2>
             <p className="mt-4 text-lg leading-8 text-gray-600">
-              Use the material your child already has. Sproutlix takes care of turning it into an activity.
+              {copy.howIntro}
             </p>
           </div>
 
           <div className="mt-10 grid gap-6 lg:grid-cols-3">
             <ProductStep
               number="1"
-              title="Upload the material"
-              description="Take a photo, upload a file, paste a list, or enter a few examples."
+              title={copy.steps[0][0]}
+              description={copy.steps[0][1]}
               imageSrc="/product-demo/01-source-list-safe.webp"
-              imageAlt="A classroom whiteboard with an English dictation list and Hebrew translations"
+              imageAlt={locale === 'he' ? 'לוח כיתה עם רשימת הכתבה באנגלית ותרגומים לעברית' : 'A classroom whiteboard with an English dictation list and Hebrew translations'}
               imagePosition="object-cover"
             />
             <ProductStep
               number="2"
-              title="Choose the practice"
-              description="Select the game type, language, length and instructions."
+              title={copy.steps[1][0]}
+              description={copy.steps[1][1]}
               imageSrc="/product-demo/02-create-screen.webp"
-              imageAlt="Sproutlix game creator showing an eleven-word list and vocabulary quiz settings"
+              imageAlt={locale === 'he' ? 'יוצר המשחקים של Sproutlix עם רשימת מילים והגדרות חידון' : 'Sproutlix game creator showing an eleven-word list and vocabulary quiz settings'}
               imagePosition="object-contain"
             />
             <ProductStep
               number="3"
-              title="Review and share"
-              description="Check the game, then send one link. Your child can start playing immediately."
+              title={copy.steps[2][0]}
+              description={copy.steps[2][1]}
               imageSrc="/product-demo/03-gameplay.webp"
-              imageAlt="A child answering a Sproutlix vocabulary quiz on a tablet"
+              imageAlt={locale === 'he' ? 'ילד עונה על חידון אוצר מילים של Sproutlix בטאבלט' : 'A child answering a Sproutlix vocabulary quiz on a tablet'}
               imagePosition="object-cover"
             />
           </div>
@@ -113,17 +115,17 @@ export default function HomePage() {
                   poster="/product-demo/sproutlix-demo-poster.webp"
                 >
                   <source src="/product-demo/sproutlix-demo.mp4" type="video/mp4" />
-                  Your browser does not support embedded video.
+                  {locale === 'he' ? 'הדפדפן שלכם אינו תומך בווידאו מוטמע.' : 'Your browser does not support embedded video.'}
                 </video>
               </div>
               <div>
-                <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-700">Real product, real workflow</p>
-                <h3 className="mt-2 text-2xl font-black text-gray-900 sm:text-3xl">Watch a classroom list become a game</h3>
+                <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-700">{copy.videoEyebrow}</p>
+                <h3 className="mt-2 text-2xl font-black text-gray-900 sm:text-3xl">{copy.videoTitle}</h3>
                 <p className="mt-4 text-base leading-7 text-gray-600">
-                  See how Sproutlix turns the vocabulary list above into a ready-to-share quiz.
+                  {copy.videoText}
                 </p>
                 <Link href="#sample-games" className="mt-6 inline-flex rounded-xl bg-green-600 px-5 py-3 font-bold text-white shadow-md transition hover:bg-green-700">
-                  Try a real game →
+                  {copy.tryGame}
                 </Link>
               </div>
             </div>
@@ -132,18 +134,18 @@ export default function HomePage() {
 
         <section id="sample-games" aria-labelledby="sample-games-heading" className="rounded-3xl bg-gray-900 px-5 py-10 text-white shadow-xl sm:px-10">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-300">Try before you sign up</p>
-            <h2 id="sample-games-heading" className="mt-2 text-3xl font-black">Play the same games your child will use</h2>
-            <p className="mt-3 text-gray-300">Try four short games made with Sproutlix. No account needed.</p>
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-300">{copy.samplesEyebrow}</p>
+            <h2 id="sample-games-heading" className="mt-2 text-3xl font-black">{copy.samplesTitle}</h2>
+            <p className="mt-3 text-gray-300">{copy.samplesIntro}</p>
           </div>
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {sampleGameCards.map((game) => (
+            {sampleGameCards.map((game, index) => (
               <article key={game.slug} className="flex min-h-60 flex-col rounded-2xl bg-white p-5 text-gray-900">
                 <p className="text-4xl" aria-hidden="true">{game.emoji}</p>
-                <h3 className="mt-3 text-lg font-black">{game.label}</h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-gray-500">{game.description}</p>
+                <h3 className="mt-3 text-lg font-black">{copy.sampleCards[index][0]}</h3>
+                <p className="mt-2 flex-1 text-sm leading-6 text-gray-500">{copy.sampleCards[index][1]}</p>
                 <Link href={`/try/${game.slug}`} className="mt-5 rounded-xl bg-green-600 px-4 py-3 text-center font-bold text-white transition hover:bg-green-700">
-                  Play this game →
+                  {copy.playThisGame}
                 </Link>
               </article>
             ))}
@@ -152,15 +154,15 @@ export default function HomePage() {
 
         <section className="py-12 text-center sm:py-16">
           <div className="rounded-3xl border border-green-200 bg-green-100 px-5 py-10 sm:px-10">
-            <h2 className="text-3xl font-black text-gray-900">Ready to turn this week&apos;s homework into a game?</h2>
+            <h2 className="text-3xl font-black text-gray-900">{copy.closingTitle}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-gray-600">
-              Create a personalised practice game in minutes. Your first 10 games are free.
+              {copy.closingText}
             </p>
-            <Link href="/login?mode=signup" className="mt-6 inline-flex rounded-xl bg-green-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-green-700">
-              Create your first game free
+            <Link href={`/login?mode=signup&lang=${locale}`} className="mt-6 inline-flex rounded-xl bg-green-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-green-700">
+              {copy.createFree}
             </Link>
           </div>
-          <p className="mt-8 text-sm font-medium text-gray-500">Parents create and manage games · Children play without an account</p>
+          <p className="mt-8 text-sm font-medium text-gray-500">{copy.footer}</p>
         </section>
       </div>
     </main>

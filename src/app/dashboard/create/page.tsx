@@ -1,11 +1,62 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { DEFAULT_QUESTION_COUNT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants'
+import { getAppLocale } from '@/lib/site-language'
+
+const COPY = {
+  en: {
+    title: 'Create New Game', subtitle: 'Type your content and AI will generate the game instantly', gameTitle: 'Game Title', titlePlaceholder: 'e.g. Animals Vocabulary',
+    gameType: 'Game Type', types: [
+      ['word_scramble', '🔤', 'Word Scramble', 'Unscramble letters'],
+      ['matching_cards', '🃏', 'Matching Cards', 'Match pairs'],
+      ['quiz', '❓', 'Quiz', 'Multiple choice'],
+      ['fill_blank', '📝', 'Fill in the Blank', 'Complete sentences'],
+    ],
+    translationLanguage: 'Translation Language', languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'],
+    questionCount: 'Number of Questions', questionHelp: `Optional — each new game uses ${DEFAULT_QUESTION_COUNT} by default.`, min: 'min', max: 'max',
+    quizMode: 'Quiz Mode', vocabulary: 'Vocabulary', grammar: 'Grammar', wordList: 'Word List', wordListHelp: 'One word or phrase per line',
+    sampleQA: 'Sample Questions & Answers', sampleQAHelp: 'Write 2–3 examples. AI will follow your style and topic to generate more. Format: one Q&A per line, question and answer separated by a dash.',
+    sentences: 'Sentences', sentencesHelp: 'One sentence per line. Use one or more underscores for the blank, then add a dash and the answer. Spaces around the dash are optional.',
+    instructions: 'Instructions', wrong: 'Wrong answer message', finished: 'Finished message', optional: '(optional)',
+    generating: 'Generating with AI...', generate: '✨ Generate Game',
+    errors: {
+      title: 'Please add a title.', words: 'Please enter a word list.', samples: 'Please enter at least 2 sample questions and answers.', sentences: 'Please enter at least 3 sentences.',
+      invalidSentences: 'We could not read three valid sentences. Use one sentence per line: add one or more underscores for the blank, then a dash and the answer. Spaces around the dash are optional. Example: This is _ skirt.-my',
+      limit: (limit: number) => `You have reached the limit of ${limit} free games. Please go back to your dashboard.`,
+      rate: (seconds: number) => `Please wait ${seconds} seconds before generating another game.`, generic: 'Something went wrong', failed: 'Failed to generate game. Please try again.',
+    },
+  },
+  he: {
+    title: 'יצירת משחק חדש', subtitle: 'הזינו את התוכן וה-AI ייצור את המשחק מיד', gameTitle: 'שם המשחק', titlePlaceholder: 'לדוגמה: אוצר מילים — בעלי חיים',
+    gameType: 'סוג המשחק', types: [
+      ['word_scramble', '🔤', 'ערבוב אותיות', 'מסדרים את האותיות'],
+      ['matching_cards', '🃏', 'קלפים תואמים', 'מתאימים זוגות'],
+      ['quiz', '❓', 'חידון', 'שאלות אמריקאיות'],
+      ['fill_blank', '📝', 'השלמת מילה', 'משלימים משפטים'],
+    ],
+    translationLanguage: 'שפת התרגום', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'],
+    questionCount: 'מספר השאלות', questionHelp: `אופציונלי — כל משחק חדש כולל ${DEFAULT_QUESTION_COUNT} שאלות כברירת מחדל.`, min: 'מינימום', max: 'מקסימום',
+    quizMode: 'מצב החידון', vocabulary: 'אוצר מילים', grammar: 'דקדוק', wordList: 'רשימת מילים', wordListHelp: 'מילה או צירוף אחד בכל שורה',
+    sampleQA: 'שאלות ותשובות לדוגמה', sampleQAHelp: 'כתבו 2–3 דוגמאות. ה-AI ייצור שאלות נוספות באותו סגנון ובאותו נושא. בכל שורה כתבו שאלה ותשובה והפרידו ביניהן במקף.',
+    sentences: 'משפטים', sentencesHelp: 'משפט אחד בכל שורה. סמנו את המילה החסרה בקו תחתון אחד או יותר, ואז הוסיפו מקף ואת התשובה. הרווחים סביב המקף אינם חובה.',
+    instructions: 'הוראות', wrong: 'הודעה לתשובה שגויה', finished: 'הודעת סיום', optional: '(אופציונלי)',
+    generating: 'יוצרים בעזרת AI...', generate: '✨ יצירת המשחק',
+    errors: {
+      title: 'הוסיפו שם למשחק.', words: 'הזינו רשימת מילים.', samples: 'הזינו לפחות שתי שאלות ותשובות לדוגמה.', sentences: 'הזינו לפחות שלושה משפטים.',
+      invalidSentences: 'לא הצלחנו לקרוא שלושה משפטים תקינים. כתבו משפט אחד בכל שורה, סמנו את החסר בקו תחתון אחד או יותר, ואז הוסיפו מקף ואת התשובה. לדוגמה: This is _ skirt.-my',
+      limit: (limit: number) => `הגעתם למכסה של ${limit} משחקים חינמיים. חזרו ללוח הבקרה.`,
+      rate: (seconds: number) => `המתינו ${seconds} שניות לפני יצירת משחק נוסף.`, generic: 'משהו השתבש', failed: 'יצירת המשחק נכשלה. נסו שוב.',
+    },
+  },
+} as const
 
 export default function CreateGamePage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const locale = getAppLocale(searchParams.get('lang') ?? undefined)
+  const copy = COPY[locale]
 
   // Common fields
   const [title, setTitle] = useState('')
@@ -34,15 +85,15 @@ export default function CreateGamePage() {
   const showWordList = gameType !== 'fill_blank' && !(gameType === 'quiz' && quizMode === 'grammar')
 
   async function handleGenerate() {
-    if (!title.trim()) { setError('Please add a title.'); return }
+    if (!title.trim()) { setError(copy.errors.title); return }
     if (showWordList) {
-      if (!wordList.trim()) { setError('Please enter a word list.'); return }
+      if (!wordList.trim()) { setError(copy.errors.words); return }
     }
     if (gameType === 'quiz' && quizMode === 'grammar') {
-      if (!sampleQA.trim()) { setError('Please enter at least 2 sample questions and answers.'); return }
+      if (!sampleQA.trim()) { setError(copy.errors.samples); return }
     }
     if (gameType === 'fill_blank') {
-      if (!sentencesRaw.trim()) { setError('Please enter at least 3 sentences.'); return }
+      if (!sentencesRaw.trim()) { setError(copy.errors.sentences); return }
     }
 
     setIsLoading(true)
@@ -71,7 +122,7 @@ export default function CreateGamePage() {
       );
 
       if (sentences.length < 3) {
-        setError('We could not read three valid sentences. Use one sentence per line: add one or more underscores for the blank, then a dash and the answer. Spaces around the dash are optional. Example: This is _ skirt.-my');
+        setError(copy.errors.invalidSentences);
         setIsLoading(false);
         return;
       }
@@ -101,20 +152,20 @@ export default function CreateGamePage() {
         // Special handling for the freemium limit error
         if (data.error === 'free_limit_reached') {
           setError(
-            `You have reached the limit of ${data.limit} free games. Please go back to your dashboard.`
+            copy.errors.limit(data.limit)
           )
         } else if (data.error === 'rate_limited') {
-          setError(`Please wait ${data.retryAfterSeconds ?? 60} seconds before generating another game.`)
+          setError(copy.errors.rate(data.retryAfterSeconds ?? 60))
         } else {
-          throw new Error(data.error || 'Something went wrong')
+          throw new Error(data.error || copy.errors.generic)
         }
         return
       }
 
-      router.push(`/play/${data.gameId}`)
+      router.push(`/play/${data.gameId}?lang=${locale}`)
 
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to generate game. Please try again.')
+      setError(err instanceof Error ? err.message : copy.errors.failed)
     } finally {
       setIsLoading(false)
     }
@@ -125,48 +176,43 @@ export default function CreateGamePage() {
 
       {/* Header */}
       <div>
-        <h2 className="text-2xl font-bold text-gray-800">Create New Game</h2>
-        <p className="text-gray-500 mt-1">Type your content and AI will generate the game instantly</p>
+        <h2 className="text-2xl font-bold text-gray-800">{copy.title}</h2>
+        <p className="text-gray-500 mt-1">{copy.subtitle}</p>
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
 
         {/* Game Title */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">Game Title</label>
+          <label className="block text-sm font-medium text-gray-700">{copy.gameTitle}</label>
           <input
             type="text"
             value={title}
             onChange={e => setTitle(e.target.value)}
-            placeholder="e.g. Animals Vocabulary"
+            placeholder={copy.titlePlaceholder}
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
           />
         </div>
 
         {/* Game Type selector */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">Game Type</label>
+          <label className="block text-sm font-medium text-gray-700">{copy.gameType}</label>
           <div id="game-type-selector" className="grid grid-cols-3 gap-3">
-            {[
-              { value: 'word_scramble', emoji: '🔤', label: 'Word Scramble', desc: 'Unscramble letters' },
-              { value: 'matching_cards', emoji: '🃏', label: 'Matching Cards', desc: 'Match pairs' },
-              { value: 'quiz', emoji: '❓', label: 'Quiz', desc: 'Multiple choice' },
-              { value: 'fill_blank', emoji: '📝', label: 'Fill in the Blank', desc: 'Complete sentences' },
-            ].map(type => (
+            {copy.types.map(([value, emoji, label, desc]) => (
               <button
-                key={type.value}
+                key={value}
                 type="button"
-                id={`select-${type.value}`}
-                onClick={() => setGameType(type.value)}
+                id={`select-${value}`}
+                onClick={() => setGameType(value)}
                 className={`p-4 rounded-xl border-2 text-left transition-colors ${
-                  gameType === type.value
+                  gameType === value
                     ? 'border-green-500 bg-green-50'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
-                <div className="text-2xl mb-1">{type.emoji}</div>
-                <div className="font-semibold text-sm text-gray-800">{type.label}</div>
-                <div className="text-xs text-gray-500 mt-0.5">{type.desc}</div>
+                <div className="text-2xl mb-1">{emoji}</div>
+                <div className="font-semibold text-sm text-gray-800">{label}</div>
+                <div className="text-xs text-gray-500 mt-0.5">{desc}</div>
               </button>
             ))}
           </div>
@@ -174,27 +220,25 @@ export default function CreateGamePage() {
 
         {/* Translation Language */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">Translation Language</label>
+          <label className="block text-sm font-medium text-gray-700">{copy.translationLanguage}</label>
           <select
             value={translationLanguage}
             onChange={e => setTranslationLanguage(e.target.value)}
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
           >
-            <option value="Hebrew">Hebrew</option>
-            <option value="Arabic">Arabic</option>
-            <option value="Russian">Russian</option>
-            <option value="French">French</option>
-            <option value="Spanish">Spanish</option>
+            {['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'].map((value, index) => (
+              <option key={value} value={value}>{copy.languages[index]}</option>
+            ))}
           </select>
         </div>
 
         {/* Number of items — applies to every game type */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">
-            Number of Questions
+            {copy.questionCount}
           </label>
           <p className="text-xs text-gray-400">
-            Optional — each new game uses {DEFAULT_QUESTION_COUNT} by default.
+            {copy.questionHelp}
           </p>
           <div id="question-count-selector" className="flex items-center gap-4">
             <input
@@ -213,15 +257,15 @@ export default function CreateGamePage() {
             </span>
           </div>
           <div className="flex justify-between text-xs text-gray-400 px-0.5">
-            <span>{MIN_QUESTION_COUNT} min</span>
-            <span>{MAX_QUESTION_COUNT} max</span>
+            <span>{MIN_QUESTION_COUNT} {copy.min}</span>
+            <span>{MAX_QUESTION_COUNT} {copy.max}</span>
           </div>
         </div>
 
         {/* ── Quiz mode toggle (only shown for quiz type) ── */}
         {gameType === 'quiz' && (
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Quiz Mode</label>
+            <label className="block text-sm font-medium text-gray-700">{copy.quizMode}</label>
             <div id="quiz-mode-toggle" className="flex gap-2">
               <button
                 type="button"
@@ -233,7 +277,7 @@ export default function CreateGamePage() {
                     : 'border-gray-200 text-gray-500 hover:border-gray-300'
                 }`}
               >
-                📚 Vocabulary
+                📚 {copy.vocabulary}
               </button>
               <button
                 type="button"
@@ -245,7 +289,7 @@ export default function CreateGamePage() {
                     : 'border-gray-200 text-gray-500 hover:border-gray-300'
                 }`}
               >
-                ✏️ Grammar
+                ✏️ {copy.grammar}
               </button>
             </div>
           </div>
@@ -254,8 +298,8 @@ export default function CreateGamePage() {
         {/* ── Word list (word scramble, matching cards, vocabulary quiz) ── */}
         {showWordList && (
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Word List</label>
-            <p className="text-xs text-gray-400">One word or phrase per line</p>
+            <label className="block text-sm font-medium text-gray-700">{copy.wordList}</label>
+            <p className="text-xs text-gray-400">{copy.wordListHelp}</p>
             <textarea
               value={wordList}
               onChange={e => setWordList(e.target.value)}
@@ -271,11 +315,10 @@ export default function CreateGamePage() {
           <>
             <div className="space-y-2">
               <label className="block text-sm font-medium text-gray-700">
-                Sample Questions & Answers
+                {copy.sampleQA}
               </label>
               <p className="text-xs text-gray-400">
-                Write 2–3 examples. AI will follow your style and topic to generate more.
-                Format: one Q&A per line, question and answer separated by a dash.
+                {copy.sampleQAHelp}
               </p>
               <textarea
                 value={sampleQA}
@@ -293,10 +336,10 @@ export default function CreateGamePage() {
         {gameType === 'fill_blank' && (
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
-              Sentences
+              {copy.sentences}
             </label>
             <p className="text-xs text-gray-400">
-              One sentence per line. Use one or more underscores for the blank, then add a dash and the answer. Spaces around the dash are optional.
+              {copy.sentencesHelp}
             </p>
             <textarea
               value={sentencesRaw}
@@ -312,7 +355,7 @@ export default function CreateGamePage() {
         {/* Instructions */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">
-            Instructions <span className="text-gray-400 font-normal">(optional)</span>
+            {copy.instructions} <span className="text-gray-400 font-normal">{copy.optional}</span>
           </label>
           <textarea
             value={instructions}
@@ -327,7 +370,7 @@ export default function CreateGamePage() {
         {/* Wrong answer message */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">
-            Wrong answer message <span className="text-gray-400 font-normal">(optional)</span>
+            {copy.wrong} <span className="text-gray-400 font-normal">{copy.optional}</span>
           </label>
           <input
             type="text"
@@ -342,7 +385,7 @@ export default function CreateGamePage() {
         {/* Finished message */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">
-            Finished message <span className="text-gray-400 font-normal">(optional)</span>
+            {copy.finished} <span className="text-gray-400 font-normal">{copy.optional}</span>
           </label>
           <input
             type="text"
@@ -373,9 +416,9 @@ export default function CreateGamePage() {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
               </svg>
-              Generating with AI...
+              {copy.generating}
             </span>
-          ) : '✨ Generate Game'}
+          ) : copy.generate}
         </button>
       </div>
     </div>

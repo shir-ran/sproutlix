@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import type { AppLocale } from '@/lib/site-language'
 
 interface Props {
   gameId: string
+  locale?: AppLocale
 }
 
-export default function DeleteGameButton({ gameId }: Props) {
+export default function DeleteGameButton({ gameId, locale = 'en' }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const router = useRouter()
@@ -28,13 +30,13 @@ export default function DeleteGameButton({ gameId }: Props) {
           disabled={deleting}
           className="flex-1 text-center text-sm bg-red-500 hover:bg-red-600 text-white font-medium px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
         >
-          {deleting ? '...' : 'Confirm'}
+          {deleting ? '...' : locale === 'he' ? 'אישור' : 'Confirm'}
         </button>
         <button
           onClick={() => setConfirming(false)}
           className="flex-1 text-center text-sm bg-gray-100 hover:bg-gray-200 text-gray-600 font-medium px-3 py-2 rounded-lg transition-colors"
         >
-          Cancel
+          {locale === 'he' ? 'ביטול' : 'Cancel'}
         </button>
       </div>
     )
@@ -46,7 +48,7 @@ export default function DeleteGameButton({ gameId }: Props) {
       onClick={() => setConfirming(true)}
       className="flex-1 text-center text-sm bg-red-50 hover:bg-red-100 text-red-500 font-medium px-3 py-2 rounded-lg transition-colors"
     >
-      Delete
+      {locale === 'he' ? 'מחיקה' : 'Delete'}
     </button>
   )
 }

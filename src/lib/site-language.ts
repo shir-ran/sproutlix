@@ -2,6 +2,8 @@ export const locales = ['he', 'en', 'ru', 'fr', 'ar'] as const
 
 export type Locale = (typeof locales)[number]
 
+export type AppLocale = 'en' | 'he'
+
 export const languageNames: Record<Locale, string> = {
   he: 'עברית',
   en: 'English',
@@ -16,4 +18,8 @@ export function getLocale(value?: string): Locale {
 
 export function getDirection(locale: Locale) {
   return locale === 'he' || locale === 'ar' ? 'rtl' : 'ltr'
+}
+
+export function getAppLocale(value?: string): AppLocale {
+  return value === 'he' ? 'he' : 'en'
 }
