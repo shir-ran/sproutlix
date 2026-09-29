@@ -5,8 +5,8 @@ import { sampleGameCards } from '@/lib/sample-games'
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-gradient-to-b from-green-50 via-white to-emerald-50 text-gray-800">
-      <div className="w-full px-4 py-8 sm:px-6 sm:py-12">
-        <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <p className="text-3xl font-black tracking-tight text-green-700">🌱 Sproutlix</p>
           <nav aria-label="Sproutlix information" className="flex gap-3">
             <Link href="/guide?lang=en" className="rounded-xl border-2 border-green-600 bg-white px-5 py-2.5 text-base font-bold text-green-700 shadow-sm transition hover:bg-green-50">
@@ -21,8 +21,8 @@ export default function HomePage() {
           </nav>
         </header>
 
-        <section className="w-full py-12 lg:py-20">
-          <div className="mx-auto max-w-6xl">
+        <section className="py-12 lg:py-20">
+          <div className="mx-auto max-w-4xl">
             <p className="mb-4 inline-flex rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800">
               Personal English practice, ready in a minute
             </p>
