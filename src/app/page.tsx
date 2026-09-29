@@ -176,7 +176,7 @@ export default function LoginPage({
               number="1"
               title="Capture the learning list"
               description="Use a photo or file from class—no need to type every word again."
-              imageSrc="/product-demo/01-source-list.webp"
+              imageSrc="/product-demo/01-source-list-safe.webp"
               imageAlt="A classroom whiteboard with an English dictation list and Hebrew translations"
               imagePosition="object-cover"
             />
