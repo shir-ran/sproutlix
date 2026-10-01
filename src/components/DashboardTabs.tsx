@@ -53,7 +53,7 @@ const COPY = {
     myGames: 'My Games', publicGames: 'Public Games', limit: 'You have used your initial game quota',
     remaining: (count: number) => `${count} game credit${count !== 1 ? 's' : ''} remaining`,
     used: (count: number) => `${count}/${INITIAL_GAME_QUOTA} game credits used`, quotaTitle: 'Need more games during the beta?',
-    quotaText: `You have used all ${INITIAL_GAME_QUOTA} game credits. Contact us if you would like to keep testing Sproutlix.`, quotaAction: 'Request more beta games',
+    quotaText: `You have used all ${INITIAL_GAME_QUOTA} game credits. Write me a feedback about your experience and I will award you more credits.`, quotaAction: 'Request more beta games',
     sortBy: 'Sort by:', sorts: ['Newest first', 'Oldest first', 'Title A→Z', 'Title Z→A'], loadMore: 'Load more',
     searchPlaceholder: 'Search by title...', search: 'Search', clear: 'Clear filters', allLanguages: 'All languages',
     languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'], allAges: 'All ages', age: (age: number) => `Age ${age}`,
@@ -64,7 +64,7 @@ const COPY = {
   he: {
     myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', limit: 'ניצלתם את מכסת המשחקים הראשונית',
     remaining: (count: number) => `נותרו ${count} קרדיטים למשחקים`, used: (count: number) => `${count}/${INITIAL_GAME_QUOTA} קרדיטים נוצלו`,
-    quotaTitle: 'צריכים משחקים נוספים בתקופת הבטא?', quotaText: `ניצלתם את כל ${INITIAL_GAME_QUOTA} הקרדיטים. פנו אלינו אם תרצו להמשיך לבדוק את Sproutlix.`,
+    quotaTitle: 'צריכים משחקים נוספים בתקופת הבטא?', quotaText: `ניצלתם את כל ${INITIAL_GAME_QUOTA} הקרדיטים. כתבו לי משוב קצר על ההתנסות שלכם עם האתר והמשחקים ואעניק לכם עוד קרדיטים.`,
     quotaAction: 'בקשת משחקי בטא נוספים', sortBy: 'מיון:', sorts: ['החדשים ביותר', 'הישנים ביותר', 'כותרת א׳–ת׳', 'כותרת ת׳–א׳'],
     loadMore: 'טעינת משחקים נוספים', searchPlaceholder: 'חיפוש לפי כותרת...', search: 'חיפוש', clear: 'ניקוי מסננים',
     allLanguages: 'כל השפות', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'], allAges: 'כל הגילים',
