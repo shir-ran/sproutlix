@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import LocaleToggle from '@/components/LocaleToggle'
 import { createClient } from '@/lib/supabase/client'
-import { FREE_GAME_LIMIT } from '@/lib/constants'
+import { INITIAL_GAME_QUOTA } from '@/lib/constants'
 import { getAppLocale, getDirection, type AppLocale } from '@/lib/site-language'
 
 const loginCopy: Record<AppLocale, {
@@ -30,7 +30,7 @@ const loginCopy: Record<AppLocale, {
   en: {
     back: '← Back to Sproutlix', signInTitle: 'Sign in to Sproutlix', signUpTitle: 'Create your free account',
     accountFor: 'The account is for the adult creating and sharing games.',
-    freeMessage: `Signing up is free. Your first ${FREE_GAME_LIMIT} games are free to create—no payment details required.`,
+    freeMessage: `Signing up is free. Your first ${INITIAL_GAME_QUOTA} games are free to create—no payment details required.`,
     google: 'Continue with Google', emailDivider: 'or use email', email: 'Email address', password: 'Password',
     wait: 'Please wait...', signInEmail: 'Sign in with email', create: 'Create free account', newUser: 'New to Sproutlix?',
     createLink: 'Create a free account', existingUser: 'Already have an account?', signInLink: 'Sign in',
@@ -39,7 +39,7 @@ const loginCopy: Record<AppLocale, {
   he: {
     back: 'חזרה ל-Sproutlix ←', signInTitle: 'התחברות ל-Sproutlix', signUpTitle: 'יצירת חשבון בחינם',
     accountFor: 'החשבון מיועד למבוגר שיוצר ומשתף משחקים.',
-    freeMessage: `ההרשמה בחינם. אפשר ליצור את ${FREE_GAME_LIMIT} המשחקים הראשונים בחינם—ללא פרטי תשלום.`,
+    freeMessage: `ההרשמה בחינם. אפשר ליצור את ${INITIAL_GAME_QUOTA} המשחקים הראשונים בחינם—ללא פרטי תשלום.`,
     google: 'המשך עם Google', emailDivider: 'או באמצעות אימייל', email: 'כתובת אימייל', password: 'סיסמה',
     wait: 'רק רגע...', signInEmail: 'התחברות עם אימייל', create: 'יצירת חשבון בחינם', newUser: 'חדשים ב-Sproutlix?',
     createLink: 'צרו חשבון בחינם', existingUser: 'כבר יש לכם חשבון?', signInLink: 'התחברו',

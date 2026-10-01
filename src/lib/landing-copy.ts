@@ -1,4 +1,5 @@
 import type { AppLocale } from '@/lib/site-language'
+import { INITIAL_GAME_QUOTA } from '@/lib/constants'
 
 type LandingCopy = {
   parentGuide: string
@@ -41,7 +42,7 @@ export const landingCopy: Record<AppLocale, LandingCopy> = {
     createFree: 'Create your first game free',
     playSample: 'Play a sample',
     seeHow: 'See how it works ↓',
-    trust: 'Free to start · Your first 10 games are free · Children play without an account',
+    trust: `Free to start · Your first ${INITIAL_GAME_QUOTA} games are free · Children play without an account`,
     benefits: [
       ['Start with their real material', 'Upload a photo or file, paste a list, or begin with just three words or sentences.'],
       ['Made for your child', 'Choose the language, game type and length. Personalise the instructions and feedback.'],
@@ -71,7 +72,7 @@ export const landingCopy: Record<AppLocale, LandingCopy> = {
     ],
     playThisGame: 'Play this game →',
     closingTitle: 'Ready to turn this week’s homework into a game?',
-    closingText: 'Create a personalised practice game in minutes. Your first 10 games are free.',
+    closingText: `Create a personalised practice game in minutes. Your first ${INITIAL_GAME_QUOTA} games are free.`,
     footer: 'Parents create and manage games · Children play without an account',
   },
   he: {
@@ -84,7 +85,7 @@ export const landingCopy: Record<AppLocale, LandingCopy> = {
     createFree: 'צרו משחק ראשון בחינם',
     playSample: 'נסו משחק לדוגמה',
     seeHow: 'ראו איך זה עובד ↓',
-    trust: 'מתחילים בחינם · 10 המשחקים הראשונים בחינם · הילדים משחקים ללא חשבון',
+    trust: `מתחילים בחינם · ${INITIAL_GAME_QUOTA} המשחקים הראשונים בחינם · הילדים משחקים ללא חשבון`,
     benefits: [
       ['מתחילים מהחומר האמיתי', 'מעלים תמונה או קובץ, מדביקים רשימה, או מתחילים משלוש מילים או משפטים בלבד.'],
       ['מותאם לילד שלכם', 'בוחרים שפה, סוג משחק ואורך. מתאימים אישית את ההוראות והמשוב.'],
@@ -114,7 +115,7 @@ export const landingCopy: Record<AppLocale, LandingCopy> = {
     ],
     playThisGame: 'למשחק ←',
     closingTitle: 'מוכנים להפוך את שיעורי הבית של השבוע למשחק?',
-    closingText: 'צרו משחק תרגול אישי בתוך דקות. 10 המשחקים הראשונים בחינם.',
+    closingText: `צרו משחק תרגול אישי בתוך דקות. ${INITIAL_GAME_QUOTA} המשחקים הראשונים בחינם.`,
     footer: 'ההורים יוצרים ומנהלים משחקים · הילדים משחקים ללא חשבון',
   },
 }

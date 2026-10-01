@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import DashboardTabs from '../../components/DashboardTabs'
-import { FREE_GAME_LIMIT, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
+import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import { getAppLocale } from '@/lib/site-language'
 
 const PAGE_SIZE = 12
@@ -54,16 +54,17 @@ export default async function DashboardPage({
 
   const { data: myGames, count: myGamesCount } = await myGamesQuery.range(start, end)
 
-  // Read lifetime game count from profiles table (never decremented on delete)
+  // Read the remaining creation balance. Profiles that have not yet been
+  // materialized receive the initial quota when their first game is saved.
   const { data: profile } = await supabase
     .from('profiles')
-    .select('games_created_total')
+    .select('game_credits_remaining')
     .eq('id', user!.id)
     .single()
 
-  const gameCount = profile?.games_created_total ?? 0
-  const gamesRemaining = Math.max(0, FREE_GAME_LIMIT - gameCount)
-  const isAtLimit = gameCount >= FREE_GAME_LIMIT
+  const gamesRemaining = profile?.game_credits_remaining ?? INITIAL_GAME_QUOTA
+  const gamesUsed = Math.max(0, INITIAL_GAME_QUOTA - gamesRemaining)
+  const isAtLimit = gamesRemaining <= 0
   const hasMoreMyGames = (myGamesCount ?? 0) > page * PAGE_SIZE
 
   // ── Public Games query ──
@@ -113,7 +114,7 @@ export default async function DashboardPage({
         target_age={target_age}
         myGames={myGames || []}
         publicGames={publicGames || []}
-        gameCount={gameCount}
+        gamesUsed={gamesUsed}
         gamesRemaining={gamesRemaining}
         isAtLimit={isAtLimit}
         page={page}

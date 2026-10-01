@@ -149,8 +149,7 @@ export default function CreateGamePage() {
 
       const data = await response.json()
       if (!response.ok) {
-        // Special handling for the freemium limit error
-        if (data.error === 'free_limit_reached') {
+        if (data.error === 'insufficient_game_credits') {
           setError(
             copy.errors.limit(data.limit)
           )

@@ -7,7 +7,7 @@ import CopyLinkButton from './CopyLinkButton'
 import DeleteGameButton from './DeleteGameButton'
 import TogglePublicButton from './TogglePublicButton'
 import EditGameButton from './EditGameButton';
-import { MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
+import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import type { AppLocale } from '@/lib/site-language'
 
 interface Game {
@@ -32,7 +32,7 @@ interface Props {
   target_age: string
   myGames: Game[]
   publicGames: Game[]
-  gameCount: number
+  gamesUsed: number
   gamesRemaining: number
   isAtLimit: boolean
   page: number
@@ -50,10 +50,10 @@ const GAME_TYPE_OPTIONS = ['word_scramble', 'matching_cards', 'quiz', 'fill_blan
 
 const COPY = {
   en: {
-    myGames: 'My Games', publicGames: 'Public Games', limit: 'You have reached the free limit',
-    remaining: (count: number) => `${count} free game${count !== 1 ? 's' : ''} remaining`,
-    used: (count: number) => `${count}/10 free games used`, upgradeTitle: 'Want to create more games?',
-    upgradeText: 'You have used all 10 free games. Upgrade to create unlimited games.', upgrade: 'Upgrade — Coming Soon',
+    myGames: 'My Games', publicGames: 'Public Games', limit: 'You have used your initial game quota',
+    remaining: (count: number) => `${count} game credit${count !== 1 ? 's' : ''} remaining`,
+    used: (count: number) => `${count}/${INITIAL_GAME_QUOTA} game credits used`, quotaTitle: 'Need more games during the beta?',
+    quotaText: `You have used all ${INITIAL_GAME_QUOTA} game credits. Contact us if you would like to keep testing Sproutlix.`, quotaAction: 'Request more beta games',
     sortBy: 'Sort by:', sorts: ['Newest first', 'Oldest first', 'Title A→Z', 'Title Z→A'], loadMore: 'Load more',
     searchPlaceholder: 'Search by title...', search: 'Search', clear: 'Clear filters', allLanguages: 'All languages',
     languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'], allAges: 'All ages', age: (age: number) => `Age ${age}`,
@@ -62,10 +62,10 @@ const COPY = {
     play: 'Play', emptyTitle: 'No games yet', emptyText: 'Create your first English practice game', createFirst: 'Create First Game',
   },
   he: {
-    myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', limit: 'הגעתם למכסה החינמית',
-    remaining: (count: number) => `נותרו ${count} משחקים בחינם`, used: (count: number) => `${count}/10 משחקים חינמיים נוצלו`,
-    upgradeTitle: 'רוצים ליצור משחקים נוספים?', upgradeText: 'ניצלתם את כל 10 המשחקים החינמיים. שדרגו כדי ליצור משחקים ללא הגבלה.',
-    upgrade: 'שדרוג — בקרוב', sortBy: 'מיון:', sorts: ['החדשים ביותר', 'הישנים ביותר', 'כותרת א׳–ת׳', 'כותרת ת׳–א׳'],
+    myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', limit: 'ניצלתם את מכסת המשחקים הראשונית',
+    remaining: (count: number) => `נותרו ${count} קרדיטים למשחקים`, used: (count: number) => `${count}/${INITIAL_GAME_QUOTA} קרדיטים נוצלו`,
+    quotaTitle: 'צריכים משחקים נוספים בתקופת הבטא?', quotaText: `ניצלתם את כל ${INITIAL_GAME_QUOTA} הקרדיטים. פנו אלינו אם תרצו להמשיך לבדוק את Sproutlix.`,
+    quotaAction: 'בקשת משחקי בטא נוספים', sortBy: 'מיון:', sorts: ['החדשים ביותר', 'הישנים ביותר', 'כותרת א׳–ת׳', 'כותרת ת׳–א׳'],
     loadMore: 'טעינת משחקים נוספים', searchPlaceholder: 'חיפוש לפי כותרת...', search: 'חיפוש', clear: 'ניקוי מסננים',
     allLanguages: 'כל השפות', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'], allAges: 'כל הגילים',
     age: (age: number) => `גיל ${age}`, allTypes: 'כל הסוגים', types: ['ערבוב אותיות', 'קלפים תואמים', 'חידון', 'השלמת המילה החסרה'],
@@ -76,7 +76,7 @@ const COPY = {
 
 export default function DashboardTabs({
   tab, sort, q, language, game_type, target_age, myGames, publicGames,
-  gameCount, gamesRemaining, isAtLimit, page, hasMoreMyGames, hasMorePublicGames, locale
+  gamesUsed, gamesRemaining, isAtLimit, page, hasMoreMyGames, hasMorePublicGames, locale
 }: Props) {
   const router = useRouter()
   const pathname = usePathname()
@@ -166,7 +166,7 @@ export default function DashboardTabs({
                     : copy.remaining(gamesRemaining)}
                 </p>
                 <p className="text-xs text-gray-400 mt-0.5">
-                {copy.used(gameCount)}
+                {copy.used(gamesUsed)}
                 </p>
             </div>
 
@@ -176,29 +176,29 @@ export default function DashboardTabs({
                 className={`h-2 rounded-full transition-all ${
                     isAtLimit ? 'bg-red-500' : gamesRemaining <= 3 ? 'bg-yellow-500' : 'bg-green-500'
                 }`}
-                style={{ width: `${(gameCount / 10) * 100}%` }}
+                style={{ width: `${Math.min(100, (gamesUsed / INITIAL_GAME_QUOTA) * 100)}%` }}
                 />
             </div>
             </div>
 
-            {/* ── Upgrade prompt (shown only when at limit) ── */}
+            {/* ── Beta quota prompt (shown only when at limit) ── */}
             {isAtLimit && (
             <div
-                id="upgrade-prompt"
+                id="beta-quota-prompt"
                 className="bg-white rounded-2xl border-2 border-green-200 p-6 text-center space-y-3"
             >
                 <p className="text-3xl">🚀</p>
-                <p className="font-bold text-gray-800">{copy.upgradeTitle}</p>
+                <p className="font-bold text-gray-800">{copy.quotaTitle}</p>
                 <p className="text-sm text-gray-500">
-                {copy.upgradeText}
+                {copy.quotaText}
                 </p>
-                <button
-                id="upgrade-button"
-                disabled
-                className="w-full bg-green-600 text-white font-semibold py-3 rounded-xl opacity-50 cursor-not-allowed"
+                <a
+                id="request-beta-quota-button"
+                href="mailto:shir.ran.s@gmail.com?subject=Sproutlix%20beta%20game%20quota"
+                className="block w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-xl transition-colors"
                 >
-                {copy.upgrade}
-                </button>
+                {copy.quotaAction}
+                </a>
             </div>
             )}
 

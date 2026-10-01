@@ -9,7 +9,7 @@ import { prepareGamePayload, validateGamePayload, TRANSLATION_LANGUAGES } from '
 import {
   DEFAULT_BULK_GAME_TYPES,
   DEFAULT_QUESTION_COUNT,
-  FREE_GAME_LIMIT,
+  INITIAL_GAME_QUOTA,
   MAX_LIST_GAME_COUNT,
   MAX_QUESTION_COUNT,
   MAX_WORDS_PER_BULK_REQUEST,
@@ -69,15 +69,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid number of games for this word list' }, { status: 400 });
   }
 
-  // 2. Read current freemium count
+  // 2. Read the current credit balance. A missing profile receives the
+  // initial balance when the first game is atomically persisted.
   const { data: profile } = await supabase
     .from('profiles')
-    .select('games_created_total, plan')
+    .select('game_credits_remaining')
     .eq('id', user.id)
     .single();
 
-  const currentCount = profile?.games_created_total ?? 0;
-  const plan = profile?.plan ?? 'free';
+  const availableCredits = profile?.game_credits_remaining ?? INITIAL_GAME_QUOTA;
 
   // 3. Split every submitted word across exactly the requested number of
   // groups. Lists of 12 or fewer always remain a single group.
@@ -90,15 +90,14 @@ export async function POST(request: Request) {
   }
   const totalGames = groups.length * gameTypes.length;
 
-  // 4. Freemium gate — check upfront before generating anything
-  if (plan === 'free' && currentCount + totalGames > FREE_GAME_LIMIT) {
-    const remaining = Math.max(0, FREE_GAME_LIMIT - currentCount);
+  // 4. Fast preflight to avoid unnecessary AI work. The database function
+  // remains the authoritative atomic check in case requests run concurrently.
+  if (totalGames > availableCredits) {
     return NextResponse.json(
       {
-        error: 'free_limit_reached',
-        limit: FREE_GAME_LIMIT,
-        count: currentCount,
-        remaining,
+        error: 'insufficient_game_credits',
+        limit: INITIAL_GAME_QUOTA,
+        remaining: availableCredits,
         needed: totalGames,
       },
       { status: 403 }
@@ -110,8 +109,9 @@ export async function POST(request: Request) {
   // (True streaming would require SSE — keeping it simple for now)
   const createdGames: { id: string; title: string; gameType: string }[] = [];
   const failures: { title: string; gameType: string; error: string }[] = [];
-  let newCount = currentCount;
+  let quotaExhausted = false;
 
+  generationLoop:
   for (let gi = 0; gi < groups.length; gi++) {
     const wordGroup = groups[gi];
     const groupNumber = gi + 1;
@@ -154,38 +154,42 @@ export async function POST(request: Request) {
       const groupSuffix = groups.length > 1 ? ` ${groupNumber}` : '';
       const title = `${titlePrefix} — ${gameTypeLabel[gameType]}${groupSuffix}`;
 
-      // Insert into DB
-      const { data: game, error: insertError } = await supabase
-        .from('games')
-        .insert({
-          user_id: user.id,
-          title,
-          subject: titlePrefix,
-          translation_language: translationLanguage,
-          game_type: gameType,
-          payload,
-          is_public: false,
-        })
-        .select('id')
-        .single();
+      // Saving and credit deduction are one database transaction. If either
+      // operation fails, PostgreSQL rolls both back.
+      const { data: created, error: createError } = await supabase.rpc('create_game_with_credit', {
+        p_title: title,
+        p_subject: titlePrefix,
+        p_translation_language: translationLanguage,
+        p_game_type: gameType,
+        p_payload: payload,
+        p_instructions: '',
+        p_wrong_message: '',
+        p_finished_message: '',
+        p_is_public: false,
+      });
 
-      if (insertError || !game) {
-        failures.push({ title, gameType, error: insertError?.message || 'Database insert failed' });
+      if (createError) {
+        if (createError.message.includes('insufficient_game_credits')) {
+          console.error('Game quota exhausted during bulk generation', { title, gameType, createError });
+          quotaExhausted = true;
+          failures.push({ title, gameType, error: 'Game quota was exhausted by another request' });
+          break generationLoop;
+        }
+        console.error('Database error during bulk generation', { title, gameType, createError });
+        failures.push({ title, gameType, error: createError.message || 'Database insert failed' });
         continue;
       }
 
-      createdGames.push({ id: game.id, title, gameType });
-      newCount += 1;
+      const result = created as { game_id: string; remaining_credits: number } | null;
+      if (!result?.game_id) {
+        console.error('Database did not return the created game', { title, gameType, created });
+        failures.push({ title, gameType, error: 'Database did not return the created game' });
+        continue;
+      }
+
+      createdGames.push({ id: result.game_id, title, gameType });
     }
   }
 
-  // 6. Update freemium counter once at the end
-  await supabase
-    .from('profiles')
-    .upsert(
-      { id: user.id, games_created_total: newCount },
-      { onConflict: 'id' }
-    );
-
-  return NextResponse.json({ games: createdGames, failures });
+  return NextResponse.json({ games: createdGames, failures, quotaExhausted });
 }

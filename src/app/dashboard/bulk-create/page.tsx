@@ -129,11 +129,11 @@ export default function BulkCreatePage() {
       const data = await res.json();
 
       if (!res.ok) {
-        if (data.error === 'free_limit_reached') {
+        if (data.error === 'insufficient_game_credits') {
           setError(
             t(
-              `You only have ${data.remaining} free slot${data.remaining === 1 ? '' : 's'} remaining, but this would create ${data.needed} games. Please upgrade or reduce your word list.`,
-              `נותרו לכם ${data.remaining} משחקים חינמיים, אך הפעולה תיצור ${data.needed} משחקים. צמצמו את הרשימה או שדרגו את החשבון.`
+              `You have ${data.remaining} game credit${data.remaining === 1 ? '' : 's'} remaining, but this would create ${data.needed} games. Reduce the number of games in this batch.`,
+              `נותרו לכם ${data.remaining} קרדיטים למשחקים, אך הפעולה תיצור ${data.needed} משחקים. צמצמו את מספר המשחקים באוסף.`
             )
           );
           setStep(3);
