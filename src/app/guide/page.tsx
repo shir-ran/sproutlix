@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
-import { getDirection, getLocale, type Locale } from '@/lib/site-language'
+import { getAppLocale, getDirection, getLocale, type Locale } from '@/lib/site-language'
 
 export const metadata: Metadata = { title: 'Parent guide', description: 'Learn how to create and share an English practice game in Sproutlix.' }
 
@@ -37,14 +37,15 @@ const content: Record<Locale, Copy> = {
 
 export default async function GuidePage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   const locale = getLocale((await searchParams).lang)
+  const appLocale = getAppLocale(locale)
   const copy = content[locale]
   return (
     <main lang={locale} dir={getDirection(locale)} className="min-h-screen bg-gradient-to-b from-green-50 to-white px-4 py-8 sm:py-12">
       <div className="mx-auto max-w-3xl space-y-8">
-        <header className="text-center"><Link href="/" className="inline-block text-lg font-bold text-green-700 hover:underline">🌱 Sproutlix</Link><h1 className="mt-5 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">{copy.title}</h1><p className="mx-auto mt-3 max-w-2xl text-lg leading-8 text-gray-600">{copy.intro}</p><div className="mt-5"><LanguageSwitcher path="/guide" locale={locale} /></div></header>
+        <header className="text-center"><Link href={`/?lang=${appLocale}`} className="inline-block text-lg font-bold text-green-700 hover:underline">🌱 Sproutlix</Link><h1 className="mt-5 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">{copy.title}</h1><p className="mx-auto mt-3 max-w-2xl text-lg leading-8 text-gray-600">{copy.intro}</p><div className="mt-5"><LanguageSwitcher path="/guide" locale={locale} /></div></header>
         <section aria-labelledby="steps-heading" className="rounded-3xl border border-green-100 bg-white p-5 shadow-sm sm:p-8"><h2 id="steps-heading" className="text-xl font-bold text-gray-900">{copy.stepsTitle}</h2><ol className="mt-6 space-y-6">{copy.steps.map(([title, text], index) => <li key={title} className="flex gap-4"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-600 font-bold text-white">{index + 1}</span><div><h3 className="font-semibold text-gray-900">{title}</h3><p className="mt-1 leading-7 text-gray-600">{text}</p></div></li>)}</ol></section>
         <section aria-labelledby="tips-heading" className="rounded-3xl border border-blue-100 bg-blue-50 p-5 sm:p-8"><h2 id="tips-heading" className="text-xl font-bold text-gray-900">{copy.tipsTitle}</h2><ul className="mt-4 list-disc space-y-2 px-5 leading-7 text-gray-700">{copy.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul></section>
-        <section className="rounded-3xl bg-green-700 p-6 text-center text-white sm:p-8"><h2 className="text-2xl font-bold">{copy.ctaTitle}</h2><p className="mt-2 text-green-50">{copy.ctaText}</p><Link href="/" className="mt-5 inline-block rounded-xl bg-white px-5 py-3 font-semibold text-green-700 transition hover:bg-green-50">{copy.cta}</Link></section>
+        <section className="rounded-3xl bg-green-700 p-6 text-center text-white sm:p-8"><h2 className="text-2xl font-bold">{copy.ctaTitle}</h2><p className="mt-2 text-green-50">{copy.ctaText}</p><Link href={`/login?mode=signup&lang=${appLocale}`} className="mt-5 inline-block rounded-xl bg-white px-5 py-3 font-semibold text-green-700 transition hover:bg-green-50">{copy.cta}</Link></section>
         <p className="text-center text-sm text-gray-500">{copy.help} <a className="font-medium text-green-700 hover:underline" href="mailto:shir.ran.s@gmail.com">shir.ran.s@gmail.com</a></p>
       </div>
     </main>
