@@ -45,7 +45,6 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
   const [options] = useState<string[][]>(() => items.map(buildOptions))
   const [wrongSelections, setWrongSelections] = useState<string[]>([])
   const [result, setResult] = useState<'correct' | null>(null)
-  const [correctCount, setCorrectCount] = useState(0)
   const [finished, setFinished] = useState(false)
   const [showWrongToast, setShowWrongToast] = useState(false)
 
@@ -56,7 +55,6 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
     if (result) return
     if (option === currentItem.correct_answer) {
       setResult('correct')
-      setCorrectCount(prev => prev + 1)
     } else {
       setWrongSelections(prev => prev.includes(option) ? prev : [...prev, option])
       if (wrongMessage) {
@@ -81,7 +79,6 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
     setCurrentIndex(0)
     setWrongSelections([])
     setResult(null)
-    setCorrectCount(0)
     setFinished(false)
     if (instructions) setShowInstructions(true)
   }
@@ -105,9 +102,6 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
     return (
       <FinishedScreen
         finishedMessage={finishedMessage}
-        correctCount={correctCount}
-        totalItems={items.length}
-        showScore
         onRestart={restartGame}
         showCreatorCta={showCreatorCta}
       />

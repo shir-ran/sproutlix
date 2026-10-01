@@ -121,7 +121,6 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
     return (
       <FinishedScreen
         finishedMessage={finishedMessage || undefined}
-        totalItems={items.length}
         showCreatorCta={showCreatorCta}
         onRestart={() => {
           setCurrentIndex(0)

@@ -43,7 +43,6 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
     items[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i }))
   )
   const [result, setResult] = useState<'correct' | 'wrong' | null>(null)
-  const [completedCount, setCompletedCount] = useState(0)
   const [finished, setFinished] = useState(false)
   const [showInstructions, setShowInstructions] = useState(!!instructions)
 
@@ -65,7 +64,6 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
     const answer = selectedLetters.map(l => l.letter).join('')
     if (answer.toLowerCase() === currentItem.correct_answer.toLowerCase()) {
       setResult('correct')
-      setCompletedCount(prev => prev + 1)
     } else {
       setResult('wrong')
     }
@@ -99,9 +97,6 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
     return (
       <FinishedScreen
         finishedMessage={finishedMessage}
-        correctCount={completedCount}
-        totalItems={items.length}
-        showScore
         showCreatorCta={showCreatorCta}
         onRestart={() => {
           const nextItems = shuffleDifferent(items).map((item) => ({
@@ -113,7 +108,6 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
           setSelectedLetters([])
           setAvailableLetters(nextItems[0].scrambled_letters.map((l, i) => ({ letter: l, originalIndex: i })))
           setResult(null)
-          setCompletedCount(0)
           setFinished(false)
           if (instructions) setShowInstructions(true)
         }}

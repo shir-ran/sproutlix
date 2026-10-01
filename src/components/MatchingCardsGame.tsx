@@ -191,7 +191,6 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
     return (
       <FinishedScreen
         finishedMessage={finishedMessage}
-        totalItems={payload.items.length}
         onRestart={restartGame}
         showCreatorCta={showCreatorCta}
       />

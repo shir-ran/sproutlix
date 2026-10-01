@@ -3,19 +3,13 @@ import Link from 'next/link'
 
 interface FinishedScreenProps {
   finishedMessage?: string
-  correctCount?: number
-  totalItems: number
   onRestart: () => void
-  showScore?: boolean
   showCreatorCta?: boolean
 }
 
 export default function FinishedScreen({
   finishedMessage,
-  correctCount,
-  totalItems,
   onRestart,
-  showScore = false,
   showCreatorCta = false,
 }: FinishedScreenProps) {
   return (
@@ -32,11 +26,6 @@ export default function FinishedScreen({
           <p className="font-semibold text-gray-600" dir="auto" style={{ fontSize: '1.75rem' }}>
             {finishedMessage}
           </p>
-        )}
-        {showScore && correctCount !== undefined && (
-          <div className="text-5xl font-black" style={{ color: '#16a34a' }}>
-            {correctCount}/{totalItems}
-          </div>
         )}
         <button
           onClick={onRestart}
