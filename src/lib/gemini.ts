@@ -190,6 +190,9 @@ Generate exactly ${questionCount} questions. Each must be:
 4. Include a short explanation in ${translationLanguage} of why the correct answer is right
 5. Match the topic, style, and difficulty of the sample questions
 6. Do not create IDs; the application assigns them reliably.
+7. Never use blanks, underscores, missing-word sentences, or prompts such as "fill in the blank". This is a direct multiple-choice quiz, not a fill-in-the-blank game.
+
+Interpret compact examples written as "phrase - answer" as grammar mappings to test. Do not turn them into sentences with blanks. For example, "my brother and I - we" should produce a question such as "my brother and I?" with "We" as the correct answer.
 
 ${JSON_RULES}
 {
@@ -198,7 +201,7 @@ ${JSON_RULES}
   "subject": "Grammar Quiz: ${topic}",
   "items": [
     {
-      "question": "string",
+      "question": "direct question with no blanks or underscores",
       "correct_answer": "string",
       "wrong_answers": ["string","string","string"],
       "explanation": "string in ${translationLanguage}"

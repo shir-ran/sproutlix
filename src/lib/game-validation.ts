@@ -132,7 +132,14 @@ export function validateGamePayload(payload: unknown, expectedType: GameType, qu
         const sentence = item.sentence;
         if (!isNonEmptyString(sentence) || !sentence.includes('___') || !isNonEmptyString(item.explanation)) return { success: false, error: 'Invalid fill-in-the-blank item' };
       }
-      if (expectedType === 'quiz' && quizMode === 'grammar' && !isNonEmptyString(item.explanation)) return { success: false, error: 'Grammar explanations are required' };
+      if (expectedType === 'quiz' && quizMode === 'grammar') {
+        if (!isNonEmptyString(item.explanation)) return { success: false, error: 'Grammar explanations are required' };
+        if (/_+|…{2,}|\bblank\b/i.test(promptText)) 
+        {
+          console.error('Grammar quiz validation failed: prompt contains blanks', { promptText, item });
+          return { success: false, error: 'Grammar quiz questions must be direct multiple-choice questions without blanks' };
+        }
+      }
     }
   }
   return { success: true, data: payload };

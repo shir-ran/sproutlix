@@ -17,7 +17,7 @@ const COPY = {
     translationLanguage: 'Translation Language', languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'],
     questionCount: 'Number of Questions', questionHelp: `Optional — each new game uses ${DEFAULT_QUESTION_COUNT} by default.`, min: 'min', max: 'max',
     quizMode: 'Quiz Mode', vocabulary: 'Vocabulary', grammar: 'Grammar', wordList: 'Word List', wordListHelp: 'One word or phrase per line',
-    sampleQA: 'Sample Questions & Answers', sampleQAHelp: 'Write 2–3 examples. AI will follow your style and topic to generate more. Format: one Q&A per line, question and answer separated by a dash.',
+    sampleQA: 'Grammar Examples & Correct Answers', sampleQAHelp: 'Write 2–3 examples, one per line, in the format “phrase - correct answer”. Sproutlix will turn them into direct multiple-choice questions—not fill-in-the-blank sentences.',
     sentences: 'Sentences', sentencesHelp: 'One sentence per line. Use one or more underscores for the blank, then add a dash and the answer. Spaces around the dash are optional.',
     instructions: 'Instructions', wrong: 'Wrong answer message', finished: 'Finished message', optional: '(optional)',
     generating: 'Generating with AI...', generate: '✨ Generate Game',
@@ -39,7 +39,7 @@ const COPY = {
     translationLanguage: 'שפת התרגום', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'],
     questionCount: 'מספר השאלות', questionHelp: `אופציונלי — כל משחק חדש כולל ${DEFAULT_QUESTION_COUNT} שאלות כברירת מחדל.`, min: 'מינימום', max: 'מקסימום',
     quizMode: 'מצב החידון', vocabulary: 'אוצר מילים', grammar: 'דקדוק', wordList: 'רשימת מילים', wordListHelp: 'מילה או צירוף אחד בכל שורה',
-    sampleQA: 'שאלות ותשובות לדוגמה', sampleQAHelp: 'כתבו 2–3 דוגמאות. ה-AI ייצור שאלות נוספות באותו סגנון ובאותו נושא. בכל שורה כתבו שאלה ותשובה והפרידו ביניהן במקף.',
+    sampleQA: 'דוגמאות דקדוק ותשובות נכונות', sampleQAHelp: 'כתבו 2–3 דוגמאות, אחת בכל שורה, במבנה „ביטוי - תשובה נכונה”. Sproutlix יהפוך אותן לשאלות אמריקאיות ישירות—ולא למשפטי השלמת מילה.',
     sentences: 'משפטים', sentencesHelp: 'משפט אחד בכל שורה. סמנו את המילה החסרה בקו תחתון אחד או יותר, ואז הוסיפו מקף ואת התשובה. הרווחים סביב המקף אינם חובה.',
     instructions: 'הוראות', wrong: 'הודעה לתשובה שגויה', finished: 'הודעת סיום', optional: '(אופציונלי)',
     generating: 'יוצרים בעזרת AI...', generate: '✨ יצירת המשחק',
@@ -323,7 +323,7 @@ export default function CreateGamePage() {
               <textarea
                 value={sampleQA}
                 onChange={e => setSampleQA(e.target.value)}
-                placeholder={`She ___ to school every day. - goes\nThey ___ playing football now. - are\nHe ___ eaten lunch yet. - hasn't`}
+                placeholder={`my brother and I - we\nSarah - she\nTom and Dan - they`}
                 rows={5}
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none text-sm"
               />
