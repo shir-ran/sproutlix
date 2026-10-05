@@ -1,17 +1,45 @@
+'use client'
+
+import { useEffect } from 'react'
 import CelebrationGif from '@/components/CelebrationGif'
-import Link from 'next/link'
+import ParentHandoff from '@/components/ParentHandoff'
+import type { AppLocale } from '@/lib/site-language'
 
 interface FinishedScreenProps {
   finishedMessage?: string
   onRestart: () => void
-  showCreatorCta?: boolean
+  gameId?: string
+  locale?: AppLocale
+  parentHandoffPath?: string
 }
 
 export default function FinishedScreen({
   finishedMessage,
   onRestart,
-  showCreatorCta = false,
+  gameId,
+  locale = 'en',
+  parentHandoffPath,
 }: FinishedScreenProps) {
+  useEffect(() => {
+    if (!gameId) return
+
+    const storageKey = `sproutlix:completion:${gameId}`
+    let sessionId = sessionStorage.getItem(storageKey)
+    if (!sessionId) {
+      sessionId = crypto.randomUUID()
+      sessionStorage.setItem(storageKey, sessionId)
+    }
+
+    void fetch(`/api/games/${gameId}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId }),
+      keepalive: true,
+    }).catch(() => {
+      // Completion tracking must never interrupt the child's finish screen.
+    })
+  }, [gameId])
+
   return (
     <div
       id="finished-screen"
@@ -34,17 +62,7 @@ export default function FinishedScreen({
         >
           🔄
         </button>
-        {showCreatorCta && (
-          <div className="border-t border-gray-100 pt-5">
-            <p className="text-sm font-semibold text-gray-500">Made with Sproutlix</p>
-            <Link
-              href="/login?mode=signup"
-              className="mt-2 block w-full rounded-2xl bg-gray-900 px-4 py-3 text-base font-bold text-white shadow-md transition hover:bg-gray-800 active:scale-95"
-            >
-              Create one from your list →
-            </Link>
-          </div>
-        )}
+        {parentHandoffPath && <ParentHandoff path={parentHandoffPath} locale={locale} />}
       </div>
     </div>
   )

@@ -20,6 +20,12 @@ owners continue to use the existing owner-only UPDATE policy; the
 `SECURITY DEFINER` function exposes only the single counter increment needed by
 the public play page.
 
+Also apply the checked-in migrations in timestamp order. In particular,
+`20261004000000_add_game_completions.sql` adds anonymous, deduplicated game
+completion recording and the aggregate fields used by the parent follow-up
+prompt. Completion sessions contain only a random per-tab UUID—no child
+identity, answers, or game content.
+
 First, run the development server:
 
 ```bash

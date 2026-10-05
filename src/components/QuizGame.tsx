@@ -8,6 +8,7 @@ import WrongToast from '@/components/WrongToast'
 import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
 import { shuffle } from '@/lib/game-randomization'
+import type { AppLocale } from '@/lib/site-language'
 
 
 interface QuizItem {
@@ -31,14 +32,16 @@ interface Props {
   wrongMessage?: string
   finishedMessage?: string
   title?: string
-  showCreatorCta?: boolean
+  gameId?: string
+  locale?: AppLocale
+  parentHandoffPath?: string
 }
 
 function buildOptions(item: QuizItem): string[] {
   return shuffle([item.correct_answer, ...item.wrong_answers])
 }
 
-export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title, showCreatorCta }: Props) {
+export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath }: Props) {
   const [items] = useState(() => shuffle(payload.items))
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -103,7 +106,9 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
       <FinishedScreen
         finishedMessage={finishedMessage}
         onRestart={restartGame}
-        showCreatorCta={showCreatorCta}
+        gameId={gameId}
+        locale={locale}
+        parentHandoffPath={parentHandoffPath}
       />
     )
   }

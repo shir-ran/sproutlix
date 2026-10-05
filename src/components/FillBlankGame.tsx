@@ -6,6 +6,7 @@ import ProgressBar from '@/components/ProgressBar'
 import WrongToast from '@/components/WrongToast'
 import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
+import type { AppLocale } from '@/lib/site-language'
 import { shuffle } from '@/lib/game-randomization';
 
 type FillBlankItem = {
@@ -22,7 +23,9 @@ type Props = {
   wrongMessage?: string | null;
   finishedMessage?: string | null;
   title?: string | null;
-  showCreatorCta?: boolean;
+  gameId?: string;
+  locale?: AppLocale;
+  parentHandoffPath?: string;
 };
 
 // Splits the sentence into parts around the ___ blank
@@ -70,7 +73,7 @@ function SentenceWithBlank({
   );
 }
 
-export default function FillBlankGame({ payload, instructions, wrongMessage, finishedMessage, title, showCreatorCta }: Props) {
+export default function FillBlankGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath }: Props) {
   const [items] = useState(() => shuffle(payload.items));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -121,7 +124,9 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
     return (
       <FinishedScreen
         finishedMessage={finishedMessage || undefined}
-        showCreatorCta={showCreatorCta}
+        gameId={gameId}
+        locale={locale}
+        parentHandoffPath={parentHandoffPath}
         onRestart={() => {
           setCurrentIndex(0)
           setSelected(null)

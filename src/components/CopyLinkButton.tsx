@@ -9,7 +9,7 @@ interface Props {
 
 export default function CopyLinkButton({ gameId, locale = 'en' }: Props) {
   function handleCopy() {
-    navigator.clipboard.writeText(`${window.location.origin}/play/${gameId}`)
+    navigator.clipboard.writeText(`${window.location.origin}/play/${gameId}?lang=${locale}`)
   }
 
   return (

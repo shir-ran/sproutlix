@@ -4,13 +4,17 @@ import MatchingCardsGame from '@/components/MatchingCardsGame'
 import QuizGame from '@/components/QuizGame'
 import WordScrambleGame from '@/components/WordScrambleGame'
 import { sampleGames, type SampleGameSlug } from '@/lib/sample-games'
+import { getAppLocale } from '@/lib/site-language'
 
 export default async function SampleGamePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ lang?: string }>
 }) {
   const { slug } = await params
+  const locale = getAppLocale((await searchParams).lang)
 
   if (!(slug in sampleGames)) notFound()
 
@@ -20,7 +24,8 @@ export default async function SampleGamePage({
     wrongMessage: game.wrongMessage,
     finishedMessage: game.finishedMessage,
     title: game.title,
-    showCreatorCta: true,
+    locale,
+    parentHandoffPath: `/next-game?source=sample&lang=${locale}`,
   }
 
   if (game.gameType === 'matching_cards') {

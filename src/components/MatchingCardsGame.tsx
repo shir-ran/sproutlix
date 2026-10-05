@@ -7,6 +7,7 @@ import WrongToast from '@/components/WrongToast'
 import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
 import { shuffle } from '@/lib/game-randomization'
+import type { AppLocale } from '@/lib/site-language'
 
 
 interface MatchItem {
@@ -27,7 +28,9 @@ interface Props {
   finishedMessage?: string
   wrongMessage?: string
   title?: string
-  showCreatorCta?: boolean
+  gameId?: string
+  locale?: AppLocale
+  parentHandoffPath?: string
 }
 
 interface CardState {
@@ -61,7 +64,7 @@ function buildRound(items: MatchItem[]): { english: CardState[]; translation: Ca
   return { english, translation }
 }
 
-export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage, title, showCreatorCta }: Props) {
+export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage, title, gameId, locale, parentHandoffPath }: Props) {
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [finished, setFinished] = useState(false)
 
@@ -192,7 +195,9 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
       <FinishedScreen
         finishedMessage={finishedMessage}
         onRestart={restartGame}
-        showCreatorCta={showCreatorCta}
+        gameId={gameId}
+        locale={locale}
+        parentHandoffPath={parentHandoffPath}
       />
     )
   }

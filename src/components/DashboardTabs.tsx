@@ -21,6 +21,8 @@ interface Game {
   user_id: string
   target_age: number | null
   play_count: number
+  completion_count: number
+  last_completed_at: string | null
 }
 
 interface Props {
@@ -60,6 +62,7 @@ const COPY = {
     allTypes: 'All types', types: ['Word Scramble', 'Matching Cards', 'Quiz', 'Complete the Missing Word'],
     noPublic: 'No public games found', played: (count: number) => `▶ Played ${count} ${count === 1 ? 'time' : 'times'}`,
     play: 'Play', emptyTitle: 'No games yet', emptyText: 'Create your first English practice game', createFirst: 'Create First Game',
+    completedRecently: 'Played through to the end recently 🎉', createNext: 'New list, same setup',
   },
   he: {
     myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', limit: 'ניצלתם את מכסת המשחקים הראשונית',
@@ -71,6 +74,7 @@ const COPY = {
     age: (age: number) => `גיל ${age}`, allTypes: 'כל הסוגים', types: ['ערבוב אותיות', 'קלפים תואמים', 'חידון', 'השלמת המילה החסרה'],
     noPublic: 'לא נמצאו משחקים ציבוריים', played: (count: number) => `▶ שוחק ${count} פעמים`, play: 'משחק',
     emptyTitle: 'עדיין אין משחקים', emptyText: 'צרו את משחק התרגול הראשון שלכם באנגלית', createFirst: 'יצירת משחק ראשון',
+    completedRecently: 'המשחק הושלם לאחרונה 🎉', createNext: 'רשימה חדשה, אותן הגדרות',
   },
 }
 
@@ -426,10 +430,22 @@ function GameCard({ game, showControls, locale }: { game: Game; showControls: bo
         </p>
       )}
 
+      {showControls && game.last_completed_at && game.completion_count > 0 && (
+        <div className="rounded-xl border border-green-200 bg-green-50 px-3 py-3">
+          <p className="text-sm font-semibold text-green-800">{copy.completedRecently}</p>
+          <Link
+            href={`/dashboard/create?lang=${locale}&from=${game.id}`}
+            className="mt-2 inline-flex text-sm font-bold text-green-700 hover:underline"
+          >
+            {copy.createNext}
+          </Link>
+        </div>
+      )}
+
       {/* Action buttons */}
       <div id={`game-actions-${game.id}`} className="flex gap-2 pt-1 flex-wrap">
         <Link
-          href={`/play/${game.id}`}
+          href={`/play/${game.id}?lang=${locale}`}
           className="flex-1 text-center text-sm bg-green-50 hover:bg-green-100 text-green-700 font-medium px-3 py-2 rounded-lg transition-colors"
         >
           {copy.play}

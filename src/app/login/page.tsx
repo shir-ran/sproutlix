@@ -7,6 +7,7 @@ import LocaleToggle from '@/components/LocaleToggle'
 import { createClient } from '@/lib/supabase/client'
 import { INITIAL_GAME_QUOTA } from '@/lib/constants'
 import { getAppLocale, getDirection, type AppLocale } from '@/lib/site-language'
+import { getSafeNextPath, setNextPathLocale } from '@/lib/safe-next-path'
 
 const loginCopy: Record<AppLocale, {
   back: string
@@ -50,10 +51,11 @@ const loginCopy: Record<AppLocale, {
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; lang?: string }>
+  searchParams: Promise<{ mode?: string; lang?: string; next?: string }>
 }) {
   const params = use(searchParams)
   const locale = getAppLocale(params.lang)
+  const nextPath = getSafeNextPath(params.next, locale)
   const copy = loginCopy[locale]
   const router = useRouter()
   const supabase = createClient()
@@ -66,9 +68,12 @@ export default function LoginPage({
 
   async function handleGoogleLogin() {
     setError('')
+    const callbackUrl = new URL('/auth/callback', window.location.origin)
+    callbackUrl.searchParams.set('lang', locale)
+    callbackUrl.searchParams.set('next', nextPath)
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback?lang=${locale}` },
+      options: { redirectTo: callbackUrl.toString() },
     })
     if (error) setError(error.message)
   }
@@ -82,14 +87,14 @@ export default function LoginPage({
     if (mode === 'signin') {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) setError(error.message)
-      else router.push(`/dashboard?lang=${locale}`)
+      else router.push(nextPath)
     } else {
       const { error } = await supabase.auth.signUp({ email, password })
       if (error) {
         setError(error.message)
       } else {
         setSuccessMessage(copy.created)
-        setTimeout(() => router.push(`/dashboard?lang=${locale}`), 1500)
+        setTimeout(() => router.push(nextPath), 1500)
       }
     }
 
@@ -111,8 +116,8 @@ export default function LoginPage({
           </Link>
           <LocaleToggle
             locale={locale}
-            englishHref={`/login?mode=${mode}&lang=en`}
-            hebrewHref={`/login?mode=${mode}&lang=he`}
+            englishHref={`/login?mode=${mode}&lang=en&next=${encodeURIComponent(setNextPathLocale(nextPath, 'en'))}`}
+            hebrewHref={`/login?mode=${mode}&lang=he&next=${encodeURIComponent(setNextPathLocale(nextPath, 'he'))}`}
           />
         </div>
 

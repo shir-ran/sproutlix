@@ -162,7 +162,7 @@ export default function BulkCreatePage() {
   function copyAllLinks() {
     const base = window.location.origin;
     const text = createdGames
-      .map(g => `${g.title}: ${base}/play/${g.id}`)
+      .map(g => `${g.title}: ${base}/play/${g.id}?lang=${locale}`)
       .join('\n');
     navigator.clipboard.writeText(text);
     setAllLinksCopied(true);
@@ -170,7 +170,7 @@ export default function BulkCreatePage() {
   }
 
   function copyLink(game: CreatedGame) {
-    navigator.clipboard.writeText(`${window.location.origin}/play/${game.id}`);
+    navigator.clipboard.writeText(`${window.location.origin}/play/${game.id}?lang=${locale}`);
   }
 
   // ── Render ───────────────────────────────────────────────────────────────

@@ -5,6 +5,44 @@ import { GAME_TYPES, type GameType, validateGamePayload } from '@/lib/game-valid
 const isText = (value: unknown, required = false): value is string =>
   typeof value === 'string' && value.length <= 8_000 && (!required || value.trim().length > 0);
 
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const supabase = await createClient();
+  const { id } = await params;
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const { data: game, error } = await supabase
+    .from('games')
+    .select('game_type, translation_language, instructions, wrong_message, finished_message, payload')
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (error) return NextResponse.json({ error: 'Failed to load game setup' }, { status: 500 });
+  if (!game) return NextResponse.json({ error: 'Game not found' }, { status: 404 });
+
+  const payload = typeof game.payload === 'object' && game.payload !== null
+    ? game.payload as { quiz_mode?: unknown; items?: unknown }
+    : {};
+  const itemCount = Array.isArray(payload.items) ? payload.items.length : undefined;
+
+  return NextResponse.json({
+    gameType: game.game_type,
+    translationLanguage: game.translation_language,
+    instructions: game.instructions ?? '',
+    wrongMessage: game.wrong_message ?? '',
+    finishedMessage: game.finished_message ?? '',
+    quizMode: payload.quiz_mode === 'grammar' ? 'grammar' : 'vocabulary',
+    questionCount: itemCount,
+  });
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }

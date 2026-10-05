@@ -144,7 +144,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 <p className="text-4xl" aria-hidden="true">{game.emoji}</p>
                 <h3 className="mt-3 text-lg font-black">{copy.sampleCards[index][0]}</h3>
                 <p className="mt-2 flex-1 text-sm leading-6 text-gray-500">{copy.sampleCards[index][1]}</p>
-                <Link href={`/try/${game.slug}`} className="mt-5 rounded-xl bg-green-600 px-4 py-3 text-center font-bold text-white transition hover:bg-green-700">
+                <Link href={`/try/${game.slug}?lang=${locale}`} className="mt-5 rounded-xl bg-green-600 px-4 py-3 text-center font-bold text-white transition hover:bg-green-700">
                   {copy.playThisGame}
                 </Link>
               </article>

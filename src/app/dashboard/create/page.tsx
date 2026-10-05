@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { DEFAULT_QUESTION_COUNT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants'
 import { getAppLocale } from '@/lib/site-language'
@@ -21,6 +21,8 @@ const COPY = {
     sentences: 'Sentences', sentencesHelp: 'One sentence per line. Use one or more underscores for the blank, then add a dash and the answer. Spaces around the dash are optional.',
     instructions: 'Instructions', wrong: 'Wrong answer message', finished: 'Finished message', optional: '(optional)',
     generating: 'Generating with AI...', generate: '✨ Generate Game',
+    setupLoading: 'Loading the previous game setup...', setupReady: 'Previous settings copied. Add a new title and new learning material.',
+    setupError: 'We could not copy the previous setup. You can still create a new game below.',
     errors: {
       title: 'Please add a title.', words: 'Please enter a word list.', samples: 'Please enter at least 2 sample questions and answers.', sentences: 'Please enter at least 3 sentences.',
       invalidSentences: 'We could not read three valid sentences. Use one sentence per line: add one or more underscores for the blank, then a dash and the answer. Spaces around the dash are optional. Example: This is _ skirt.-my',
@@ -43,6 +45,8 @@ const COPY = {
     sentences: 'משפטים', sentencesHelp: 'משפט אחד בכל שורה. סמנו את המילה החסרה בקו תחתון אחד או יותר, ואז הוסיפו מקף ואת התשובה. הרווחים סביב המקף אינם חובה.',
     instructions: 'הוראות', wrong: 'הודעה לתשובה שגויה', finished: 'הודעת סיום', optional: '(אופציונלי)',
     generating: 'יוצרים בעזרת AI...', generate: '✨ יצירת המשחק',
+    setupLoading: 'טוענים את הגדרות המשחק הקודם...', setupReady: 'ההגדרות הקודמות הועתקו. הוסיפו שם חדש וחומר לימוד חדש.',
+    setupError: 'לא הצלחנו להעתיק את ההגדרות הקודמות. עדיין אפשר ליצור משחק חדש בהמשך העמוד.',
     errors: {
       title: 'הוסיפו שם למשחק.', words: 'הזינו רשימת מילים.', samples: 'הזינו לפחות שתי שאלות ותשובות לדוגמה.', sentences: 'הזינו לפחות שלושה משפטים.',
       invalidSentences: 'לא הצלחנו לקרוא שלושה משפטים תקינים. כתבו משפט אחד בכל שורה, סמנו את החסר בקו תחתון אחד או יותר, ואז הוסיפו מקף ואת התשובה. לדוגמה: This is _ skirt.-my',
@@ -57,6 +61,7 @@ export default function CreateGamePage() {
   const searchParams = useSearchParams()
   const locale = getAppLocale(searchParams.get('lang') ?? undefined)
   const copy = COPY[locale]
+  const sourceGameId = searchParams.get('from')
 
   // Common fields
   const [title, setTitle] = useState('')
@@ -66,6 +71,7 @@ export default function CreateGamePage() {
   const [finishedMessage, setFinishedMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [setupStatus, setSetupStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(sourceGameId ? 'loading' : 'idle')
 
   // Game type
   const [gameType, setGameType] = useState('word_scramble')
@@ -80,6 +86,49 @@ export default function CreateGamePage() {
 
   // Fill in the blank specific
   const [sentencesRaw, setSentencesRaw] = useState('');
+
+  useEffect(() => {
+    if (!sourceGameId) return
+    let cancelled = false
+
+    async function loadSetup() {
+      setSetupStatus('loading')
+      try {
+        const response = await fetch(`/api/games/${sourceGameId}`)
+        if (!response.ok) throw new Error('setup_load_failed')
+        const setup = await response.json() as {
+          gameType?: string
+          translationLanguage?: string
+          instructions?: string
+          wrongMessage?: string
+          finishedMessage?: string
+          quizMode?: 'vocabulary' | 'grammar'
+          questionCount?: number
+        }
+        if (cancelled) return
+
+        if (['word_scramble', 'matching_cards', 'quiz', 'fill_blank'].includes(setup.gameType ?? '')) {
+          setGameType(setup.gameType!)
+        }
+        if (['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'].includes(setup.translationLanguage ?? '')) {
+          setTranslationLanguage(setup.translationLanguage!)
+        }
+        setInstructions(setup.instructions ?? '')
+        setWrongMessage(setup.wrongMessage ?? '')
+        setFinishedMessage(setup.finishedMessage ?? '')
+        setQuizMode(setup.quizMode === 'grammar' ? 'grammar' : 'vocabulary')
+        if (typeof setup.questionCount === 'number') {
+          setQuestionCount(Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, setup.questionCount)))
+        }
+        setSetupStatus('ready')
+      } catch {
+        if (!cancelled) setSetupStatus('error')
+      }
+    }
+
+    void loadSetup()
+    return () => { cancelled = true }
+  }, [sourceGameId])
 
   // Derived state
   const showWordList = gameType !== 'fill_blank' && !(gameType === 'quiz' && quizMode === 'grammar')
@@ -178,6 +227,16 @@ export default function CreateGamePage() {
         <h2 className="text-2xl font-bold text-gray-800">{copy.title}</h2>
         <p className="text-gray-500 mt-1">{copy.subtitle}</p>
       </div>
+
+      {setupStatus !== 'idle' && (
+        <div className={`rounded-2xl border px-5 py-4 text-sm font-semibold ${
+          setupStatus === 'error'
+            ? 'border-amber-200 bg-amber-50 text-amber-800'
+            : 'border-green-200 bg-green-50 text-green-800'
+        }`} role={setupStatus === 'error' ? 'alert' : 'status'}>
+          {setupStatus === 'loading' ? copy.setupLoading : setupStatus === 'ready' ? copy.setupReady : copy.setupError}
+        </div>
+      )}
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
 
