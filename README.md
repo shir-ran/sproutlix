@@ -40,6 +40,13 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Public site URL
+
+`NEXT_PUBLIC_SITE_URL` is optional. Set it only after connecting a custom
+domain. Until then, Sproutlix automatically uses Vercel's stable production
+URL for canonical links, social previews, `robots.txt`, structured data, and
+`sitemap.xml`. Local development falls back to `http://localhost:3000`.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

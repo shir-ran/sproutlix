@@ -7,6 +7,7 @@ import { getAppLocale, getDirection, type AppLocale } from '@/lib/site-language'
 export const metadata: Metadata = {
   title: 'Create the next game',
   description: 'Create a new Sproutlix game from the next learning list.',
+  robots: { index: false, follow: false },
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i

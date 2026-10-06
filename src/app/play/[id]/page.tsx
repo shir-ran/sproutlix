@@ -6,6 +6,11 @@ import QuizGame from '@/components/QuizGame'
 import FillBlankGame from '@/components/FillBlankGame'
 import PlayCounter from '@/components/PlayCounter'
 import { getAppLocale } from '@/lib/site-language'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+}
 
 interface PlayPageProps {
   params: Promise<{ id: string }>

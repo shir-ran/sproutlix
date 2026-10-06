@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { getSiteUrl } from '@/lib/site-url'
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,11 +14,26 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: getSiteUrl(),
   title: {
     default: "Sproutlix | Personal English games for kids",
     template: "%s | Sproutlix",
   },
   description: "Create personal English practice games for kids in under a minute.",
+  applicationName: 'Sproutlix',
+  openGraph: {
+    type: 'website',
+    siteName: 'Sproutlix',
+    title: 'Sproutlix | Personal English games for kids',
+    description: 'Create personal English practice games for kids in under a minute.',
+    images: [{ url: '/social/sproutlix-facebook-post.png', width: 1200, height: 630, alt: 'Sproutlix English practice games for children' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Sproutlix | Personal English games for kids',
+    description: 'Create personal English practice games for kids in under a minute.',
+    images: ['/social/sproutlix-facebook-post.png'],
+  },
 };
 
 export default function RootLayout({

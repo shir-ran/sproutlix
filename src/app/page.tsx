@@ -4,13 +4,86 @@ import LocaleToggle from '@/components/LocaleToggle'
 import { landingCopy } from '@/lib/landing-copy'
 import { sampleGameCards } from '@/lib/sample-games'
 import { getAppLocale, getDirection } from '@/lib/site-language'
+import type { Metadata } from 'next'
+import { absoluteUrl } from '@/lib/site-url'
+
+const HOME_METADATA = {
+  en: {
+    title: 'Personal English vocabulary games for kids | Sproutlix',
+    description: 'Turn your child’s English word list into personalised quizzes, matching cards, word scrambles and fill-in-the-blank games. Children play without an account.',
+  },
+  he: {
+    title: 'משחקים לתרגול אוצר מילים באנגלית לילדים | Sproutlix',
+    description: 'יוצרים משחקי אנגלית אישיים מרשימת המילים של הילד: חידונים, התאמת מילים, ערבוב אותיות והשלמת משפטים. הילדים משחקים ללא הרשמה.',
+  },
+} as const
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ lang?: string }> }): Promise<Metadata> {
+  const locale = getAppLocale((await searchParams).lang)
+  const copy = HOME_METADATA[locale]
+  const canonical = locale === 'he' ? '/?lang=he' : '/?lang=en'
+
+  return {
+    title: { absolute: copy.title },
+    description: copy.description,
+    alternates: {
+      canonical,
+      languages: {
+        en: absoluteUrl('/?lang=en'),
+        he: absoluteUrl('/?lang=he'),
+        'x-default': absoluteUrl('/?lang=en'),
+      },
+    },
+    openGraph: {
+      type: 'website',
+      url: canonical,
+      siteName: 'Sproutlix',
+      locale: locale === 'he' ? 'he_IL' : 'en_US',
+      alternateLocale: locale === 'he' ? ['en_US'] : ['he_IL'],
+      title: copy.title,
+      description: copy.description,
+      images: [{ url: '/social/sproutlix-facebook-post.png', width: 1200, height: 630, alt: copy.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: copy.title,
+      description: copy.description,
+      images: ['/social/sproutlix-facebook-post.png'],
+    },
+  }
+}
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   const locale = getAppLocale((await searchParams).lang)
   const copy = landingCopy[locale]
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${absoluteUrl('/')}#organization`,
+        name: 'Sproutlix',
+        url: absoluteUrl('/'),
+        founder: { '@type': 'Person', name: "Shir-Ran Sha'ashua" },
+      },
+      {
+        '@type': 'WebApplication',
+        '@id': `${absoluteUrl('/')}#application`,
+        name: 'Sproutlix',
+        url: absoluteUrl(locale === 'he' ? '/?lang=he' : '/?lang=en'),
+        description: HOME_METADATA[locale].description,
+        applicationCategory: 'EducationalApplication',
+        operatingSystem: 'Any',
+        inLanguage: locale,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'ILS' },
+        publisher: { '@id': `${absoluteUrl('/')}#organization` },
+      },
+    ],
+  }
 
   return (
     <main lang={locale} dir={getDirection(locale)} className="min-h-screen bg-gradient-to-b from-green-50 via-white to-emerald-50 text-gray-800">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <p className="text-3xl font-black tracking-tight text-green-700">🌱 Sproutlix</p>
@@ -163,6 +236,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </Link>
           </div>
           <p className="mt-8 text-sm font-medium text-gray-500">{copy.footer}</p>
+          {locale === 'he' && (
+            <Link href="/he/english-vocabulary-practice" className="mt-3 inline-block text-sm font-semibold text-green-700 hover:underline">
+              מדריך לתרגול אוצר מילים באנגלית
+            </Link>
+          )}
         </section>
       </div>
     </main>
