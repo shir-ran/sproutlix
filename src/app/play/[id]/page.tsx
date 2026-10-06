@@ -7,6 +7,7 @@ import FillBlankGame from '@/components/FillBlankGame'
 import PlayCounter from '@/components/PlayCounter'
 import { getAppLocale } from '@/lib/site-language'
 import type { Metadata } from 'next'
+import { isPracticeSessionManifest, type PracticeNavigation } from '@/lib/practice-sessions'
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -14,12 +15,15 @@ export const metadata: Metadata = {
 
 interface PlayPageProps {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ lang?: string }>
+  searchParams: Promise<{ lang?: string; session?: string }>
 }
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 export default async function PlayPage({ params, searchParams }: PlayPageProps) {
   const { id } = await params
-  const locale = getAppLocale((await searchParams).lang)
+  const query = await searchParams
+  const locale = getAppLocale(query.lang)
   const supabase = await createClient()
 
   const { data: game, error } = await supabase
@@ -32,10 +36,29 @@ export default async function PlayPage({ params, searchParams }: PlayPageProps) 
     notFound()
   }
 
+  let practiceNavigation: PracticeNavigation | undefined
+  if (query.session && UUID_PATTERN.test(query.session)) {
+    const { data: session } = await supabase.rpc('get_practice_session', { p_session_id: query.session })
+    if (isPracticeSessionManifest(session)) {
+      const gameIndex = session.games.findIndex((sessionGame) => sessionGame.id === id)
+      if (gameIndex >= 0) {
+        const nextGame = session.games[gameIndex + 1]
+        practiceNavigation = {
+          sessionId: session.id,
+          sessionPath: `/practice/${session.id}?lang=${locale}`,
+          nextGamePath: nextGame
+            ? `/play/${nextGame.id}?session=${session.id}&lang=${locale}`
+            : undefined,
+        }
+      }
+    }
+  }
+
   const sharedProps = {
     gameId: id,
     locale,
-    parentHandoffPath: `/next-game?from=${id}&lang=${locale}`,
+    parentHandoffPath: practiceNavigation ? undefined : `/next-game?from=${id}&lang=${locale}`,
+    practiceNavigation,
   }
 
   return (

@@ -9,6 +9,7 @@ import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
 import { shuffle } from '@/lib/game-randomization'
 import type { AppLocale } from '@/lib/site-language'
+import type { PracticeNavigation } from '@/lib/practice-sessions'
 
 
 interface QuizItem {
@@ -35,13 +36,14 @@ interface Props {
   gameId?: string
   locale?: AppLocale
   parentHandoffPath?: string
+  practiceNavigation?: PracticeNavigation
 }
 
 function buildOptions(item: QuizItem): string[] {
   return shuffle([item.correct_answer, ...item.wrong_answers])
 }
 
-export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath }: Props) {
+export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath, practiceNavigation }: Props) {
   const [items] = useState(() => shuffle(payload.items))
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -109,6 +111,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
         gameId={gameId}
         locale={locale}
         parentHandoffPath={parentHandoffPath}
+        practiceNavigation={practiceNavigation}
       />
     )
   }

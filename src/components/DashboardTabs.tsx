@@ -7,8 +7,10 @@ import CopyLinkButton from './CopyLinkButton'
 import DeleteGameButton from './DeleteGameButton'
 import TogglePublicButton from './TogglePublicButton'
 import EditGameButton from './EditGameButton';
+import PracticeSessionBuilder from './PracticeSessionBuilder'
 import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import type { AppLocale } from '@/lib/site-language'
+import { MAX_PRACTICE_SESSION_GAMES } from '@/lib/practice-sessions'
 
 interface Game {
   id: string
@@ -63,6 +65,8 @@ const COPY = {
     noPublic: 'No public games found', played: (count: number) => `▶ Played ${count} ${count === 1 ? 'time' : 'times'}`,
     play: 'Play', emptyTitle: 'No games yet', emptyText: 'Create your first English practice game', createFirst: 'Create First Game',
     completedRecently: 'Played through to the end recently 🎉', createNext: 'New list, same setup',
+    selectForPractice: 'Add to practice session', selected: (count: number) => `${count} selected`,
+    createPractice: 'Create practice session', selectMore: 'Select 2–10 games', clearSelection: 'Clear',
   },
   he: {
     myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', limit: 'ניצלתם את מכסת המשחקים הראשונית',
@@ -75,6 +79,8 @@ const COPY = {
     noPublic: 'לא נמצאו משחקים ציבוריים', played: (count: number) => `▶ שוחק ${count} פעמים`, play: 'משחק',
     emptyTitle: 'עדיין אין משחקים', emptyText: 'צרו את משחק התרגול הראשון שלכם באנגלית', createFirst: 'יצירת משחק ראשון',
     completedRecently: 'המשחק הושלם לאחרונה 🎉', createNext: 'רשימה חדשה, אותן הגדרות',
+    selectForPractice: 'הוספה לתרגול להיום', selected: (count: number) => `${count} נבחרו`,
+    createPractice: 'יצירת תרגול להיום', selectMore: 'יש לבחור 2–10 משחקים', clearSelection: 'ניקוי',
   },
 }
 
@@ -90,7 +96,18 @@ export default function DashboardTabs({
   const [selectedLanguage, setSelectedLanguage] = useState(language)
   const [selectedType, setSelectedType] = useState(game_type)
   const [selectedAge, setSelectedAge] = useState(target_age)
+  const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
+  const [showPracticeBuilder, setShowPracticeBuilder] = useState(false)
   const currentPage = Number(page) || 1
+  const selectedGames = myGames.filter((game) => selectedGameIds.includes(game.id))
+
+  function togglePracticeGame(gameId: string) {
+    setSelectedGameIds((current) => {
+      if (current.includes(gameId)) return current.filter((id) => id !== gameId)
+      if (current.length >= MAX_PRACTICE_SESSION_GAMES) return current
+      return [...current, gameId]
+    })
+  }
 
   function buildUrl(overrides: Record<string, string>, nextPage = 1) {
     const params = new URLSearchParams()
@@ -232,6 +249,27 @@ export default function DashboardTabs({
           {/* Games grid */}
           {myGames.length > 0 ? (
             <>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3">
+                <div>
+                  <p className="text-sm font-black text-blue-900">{copy.selected(selectedGames.length)}</p>
+                  {selectedGames.length < 2 && <p className="mt-0.5 text-xs text-blue-700">{copy.selectMore}</p>}
+                </div>
+                <div className="flex items-center gap-2">
+                  {selectedGames.length > 0 && (
+                    <button type="button" onClick={() => setSelectedGameIds([])} className="px-3 py-2 text-sm font-bold text-blue-700 hover:underline">
+                      {copy.clearSelection}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={selectedGames.length < 2}
+                    onClick={() => setShowPracticeBuilder(true)}
+                    className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {copy.createPractice}
+                  </button>
+                </div>
+              </div>
               <div id="my-games-grid" className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 overflow-hidden">
                 {myGames.map(game => (
                   <GameCard
@@ -239,6 +277,9 @@ export default function DashboardTabs({
                     game={game}
                     showControls
                     locale={locale}
+                    selectedForPractice={selectedGameIds.includes(game.id)}
+                    practiceSelectionDisabled={selectedGameIds.length >= MAX_PRACTICE_SESSION_GAMES && !selectedGameIds.includes(game.id)}
+                    onTogglePractice={() => togglePracticeGame(game.id)}
                   />
                 ))}
               </div>
@@ -382,12 +423,36 @@ export default function DashboardTabs({
           )}
         </div>
       )}
+      {showPracticeBuilder && (
+        <PracticeSessionBuilder
+          games={selectedGames.map(({ id, title }) => ({ id, title }))}
+          locale={locale}
+          onClose={() => {
+            setShowPracticeBuilder(false)
+            setSelectedGameIds([])
+          }}
+        />
+      )}
     </div>
   )
 }
 
 // ── Game card ────────────────────────────────────────────────────
-function GameCard({ game, showControls, locale }: { game: Game; showControls: boolean; locale: AppLocale }) {
+function GameCard({
+  game,
+  showControls,
+  locale,
+  selectedForPractice = false,
+  practiceSelectionDisabled = false,
+  onTogglePractice,
+}: {
+  game: Game
+  showControls: boolean
+  locale: AppLocale
+  selectedForPractice?: boolean
+  practiceSelectionDisabled?: boolean
+  onTogglePractice?: () => void
+}) {
   const copy = COPY[locale]
   const typeIndex = GAME_TYPE_OPTIONS.indexOf(game.game_type)
   const gameTypeLabel = typeIndex >= 0 ? copy.types[typeIndex] : game.game_type.replace('_', ' ')
@@ -398,6 +463,18 @@ function GameCard({ game, showControls, locale }: { game: Game; showControls: bo
     <div
       id={`game-card-${game.id}`}
       className="w-full bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-5 space-y-3 hover:shadow-md transition-shadow">
+      {showControls && onTogglePractice && (
+        <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800">
+          <input
+            type="checkbox"
+            checked={selectedForPractice}
+            disabled={practiceSelectionDisabled}
+            onChange={onTogglePractice}
+            className="h-4 w-4 accent-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+          />
+          {copy.selectForPractice}
+        </label>
+      )}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id={`game-title-${game.id}`} className="font-semibold text-gray-800 truncate">{game.title}</h3>

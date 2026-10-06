@@ -8,6 +8,7 @@ import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
 import { scrambleLetters, shuffleDifferent } from '@/lib/game-randomization'
 import type { AppLocale } from '@/lib/site-language'
+import type { PracticeNavigation } from '@/lib/practice-sessions'
 
 
 interface GameItem {
@@ -32,9 +33,10 @@ interface Props {
   gameId?: string
   locale?: AppLocale
   parentHandoffPath?: string
+  practiceNavigation?: PracticeNavigation
 }
 
-export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath }: Props) {
+export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath, practiceNavigation }: Props) {
   const [items, setItems] = useState(() => shuffleDifferent(payload.items).map((item) => ({
     ...item,
     // Re-scramble at play time so each session gets a fresh letter order.
@@ -103,6 +105,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
         gameId={gameId}
         locale={locale}
         parentHandoffPath={parentHandoffPath}
+        practiceNavigation={practiceNavigation}
         onRestart={() => {
           const nextItems = shuffleDifferent(items).map((item) => ({
             ...item,

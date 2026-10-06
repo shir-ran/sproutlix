@@ -26,6 +26,11 @@ completion recording and the aggregate fields used by the parent follow-up
 prompt. Completion sessions contain only a random per-tab UUID—no child
 identity, answers, or game content.
 
+`20261006000000_add_practice_sessions.sql` adds temporary, ordered practice
+sessions that group 2–10 existing games behind one expiring share link. The
+database stores only the parent-owned session manifest. A child's completion
+progress stays in that child's browser and is not written to the database.
+
 First, run the development server:
 
 ```bash

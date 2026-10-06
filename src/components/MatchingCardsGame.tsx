@@ -8,6 +8,7 @@ import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
 import { shuffle } from '@/lib/game-randomization'
 import type { AppLocale } from '@/lib/site-language'
+import type { PracticeNavigation } from '@/lib/practice-sessions'
 
 
 interface MatchItem {
@@ -31,6 +32,7 @@ interface Props {
   gameId?: string
   locale?: AppLocale
   parentHandoffPath?: string
+  practiceNavigation?: PracticeNavigation
 }
 
 interface CardState {
@@ -64,7 +66,7 @@ function buildRound(items: MatchItem[]): { english: CardState[]; translation: Ca
   return { english, translation }
 }
 
-export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage, title, gameId, locale, parentHandoffPath }: Props) {
+export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage, title, gameId, locale, parentHandoffPath, practiceNavigation }: Props) {
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [finished, setFinished] = useState(false)
 
@@ -198,6 +200,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
         gameId={gameId}
         locale={locale}
         parentHandoffPath={parentHandoffPath}
+        practiceNavigation={practiceNavigation}
       />
     )
   }

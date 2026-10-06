@@ -1,9 +1,12 @@
 'use client'
 
 import { useEffect } from 'react'
+import Link from 'next/link'
 import CelebrationGif from '@/components/CelebrationGif'
 import ParentHandoff from '@/components/ParentHandoff'
 import type { AppLocale } from '@/lib/site-language'
+import type { PracticeNavigation } from '@/lib/practice-sessions'
+import { markPracticeGameComplete } from '@/lib/practice-progress'
 
 interface FinishedScreenProps {
   finishedMessage?: string
@@ -11,6 +14,7 @@ interface FinishedScreenProps {
   gameId?: string
   locale?: AppLocale
   parentHandoffPath?: string
+  practiceNavigation?: PracticeNavigation
 }
 
 export default function FinishedScreen({
@@ -19,9 +23,18 @@ export default function FinishedScreen({
   gameId,
   locale = 'en',
   parentHandoffPath,
+  practiceNavigation,
 }: FinishedScreenProps) {
+  const practiceCopy = locale === 'he'
+    ? { next: 'למשחק הבא', list: 'חזרה לרשימת התרגול', done: 'המשימה הושלמה!' }
+    : { next: 'Next game', list: 'Back to practice list', done: 'Task completed!' }
+
   useEffect(() => {
     if (!gameId) return
+
+    if (practiceNavigation) {
+      markPracticeGameComplete(practiceNavigation.sessionId, gameId)
+    }
 
     const storageKey = `sproutlix:completion:${gameId}`
     let sessionId = sessionStorage.getItem(storageKey)
@@ -38,7 +51,7 @@ export default function FinishedScreen({
     }).catch(() => {
       // Completion tracking must never interrupt the child's finish screen.
     })
-  }, [gameId])
+  }, [gameId, practiceNavigation])
 
   return (
     <div
@@ -55,6 +68,17 @@ export default function FinishedScreen({
             {finishedMessage}
           </p>
         )}
+        {practiceNavigation && (
+          <div className="space-y-3">
+            <p className="text-lg font-black text-green-800">{practiceCopy.done}</p>
+            <Link
+              href={practiceNavigation.nextGamePath ?? practiceNavigation.sessionPath}
+              className="block w-full rounded-2xl bg-blue-600 px-4 py-4 text-xl font-black text-white shadow-lg transition hover:bg-blue-700"
+            >
+              {practiceNavigation.nextGamePath ? practiceCopy.next : practiceCopy.list}
+            </Link>
+          </div>
+        )}
         <button
           onClick={onRestart}
           style={{ background: '#16a34a' }}
@@ -62,7 +86,7 @@ export default function FinishedScreen({
         >
           🔄
         </button>
-        {parentHandoffPath && <ParentHandoff path={parentHandoffPath} locale={locale} />}
+        {!practiceNavigation && parentHandoffPath && <ParentHandoff path={parentHandoffPath} locale={locale} />}
       </div>
     </div>
   )
