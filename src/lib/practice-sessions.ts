@@ -20,7 +20,6 @@ export interface PracticeSessionManifest {
 export interface PracticeNavigation {
   sessionId: string
   sessionPath: string
-  nextGamePath?: string
 }
 
 export function isPracticeSessionManifest(value: unknown): value is PracticeSessionManifest {

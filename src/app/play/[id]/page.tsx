@@ -42,13 +42,9 @@ export default async function PlayPage({ params, searchParams }: PlayPageProps) 
     if (isPracticeSessionManifest(session)) {
       const gameIndex = session.games.findIndex((sessionGame) => sessionGame.id === id)
       if (gameIndex >= 0) {
-        const nextGame = session.games[gameIndex + 1]
         practiceNavigation = {
           sessionId: session.id,
           sessionPath: `/practice/${session.id}?lang=${locale}`,
-          nextGamePath: nextGame
-            ? `/play/${nextGame.id}?session=${session.id}&lang=${locale}`
-            : undefined,
         }
       }
     }

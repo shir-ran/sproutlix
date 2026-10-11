@@ -26,8 +26,8 @@ export default function FinishedScreen({
   practiceNavigation,
 }: FinishedScreenProps) {
   const practiceCopy = locale === 'he'
-    ? { next: 'למשחק הבא', list: 'חזרה לרשימת התרגול', done: 'המשימה הושלמה!' }
-    : { next: 'Next game', list: 'Back to practice list', done: 'Task completed!' }
+    ? { list: 'חזרה ללוח המשימות', done: 'המשימה הושלמה!', replay: 'לשחק במשחק הזה שוב' }
+    : { list: 'Back to mission board', done: 'Mission complete!', replay: 'Play this game again' }
 
   useEffect(() => {
     if (!gameId) return
@@ -72,19 +72,20 @@ export default function FinishedScreen({
           <div className="space-y-3">
             <p className="text-lg font-black text-green-800">{practiceCopy.done}</p>
             <Link
-              href={practiceNavigation.nextGamePath ?? practiceNavigation.sessionPath}
-              className="block w-full rounded-2xl bg-blue-600 px-4 py-4 text-xl font-black text-white shadow-lg transition hover:bg-blue-700"
+              href={practiceNavigation.sessionPath}
+              className="block w-full touch-manipulation rounded-2xl bg-blue-600 px-4 py-4 text-xl font-black text-white shadow-lg transition hover:bg-blue-700 active:scale-[0.97]"
             >
-              {practiceNavigation.nextGamePath ? practiceCopy.next : practiceCopy.list}
+              {practiceCopy.list}
             </Link>
           </div>
         )}
         <button
           onClick={onRestart}
-          style={{ background: '#16a34a' }}
-          className="w-full text-white font-black text-2xl py-5 rounded-2xl shadow-lg active:scale-95 transition-transform"
+          aria-label={practiceNavigation ? practiceCopy.replay : undefined}
+          style={{ background: practiceNavigation ? '#f0fdf4' : '#16a34a' }}
+          className={`w-full touch-manipulation rounded-2xl py-4 font-black shadow-sm transition-transform active:scale-95 ${practiceNavigation ? 'border-2 border-green-200 text-base text-green-800' : 'text-2xl text-white'}`}
         >
-          🔄
+          {practiceNavigation ? `🔄 ${practiceCopy.replay}` : '🔄'}
         </button>
         {!practiceNavigation && parentHandoffPath && <ParentHandoff path={parentHandoffPath} locale={locale} />}
       </div>
