@@ -119,7 +119,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
     // ── Main game ─────────────────────────────────────────────────
   return (
     <>
-      <GameHeader gameTitle={title} />
+      <GameHeader gameTitle={title} practiceBoardPath={practiceNavigation?.sessionPath} locale={locale} />
       <div
         id="game-screen"
         className="flex flex-col px-4 py-4 sm:py-6 max-w-lg mx-auto"

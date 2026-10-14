@@ -208,7 +208,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
   // ── Main game ────────────────────────────────────────────────
   return (
     <>
-      <GameHeader gameTitle={title} />
+      <GameHeader gameTitle={title} practiceBoardPath={practiceNavigation?.sessionPath} locale={locale} />
       <div
         id="game-screen"
         className="fixed top-0 left-0 right-0 bottom-0 pt-14 flex flex-col px-4 py-4"

@@ -144,7 +144,7 @@ export default function FillBlankGame({ payload, instructions, wrongMessage, fin
   // ── Game screen ──────────────────────────────────────────────────────────
   return (
     <>
-      <GameHeader gameTitle={title || undefined} />
+      <GameHeader gameTitle={title || undefined} practiceBoardPath={practiceNavigation?.sessionPath} locale={locale} />
       <div
         id="fill-blank-game-screen"
         style={{

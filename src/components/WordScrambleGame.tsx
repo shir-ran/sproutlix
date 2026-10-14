@@ -126,7 +126,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
   // ── Main game ────────────────────────────────────────────────
   return (
     <>
-      <GameHeader gameTitle={title} />
+      <GameHeader gameTitle={title} practiceBoardPath={practiceNavigation?.sessionPath} locale={locale} />
       <div
         id="game-screen"
         className="min-h-[calc(100vh-56px)] flex flex-col px-3 py-3 sm:px-4 sm:py-4 max-w-md sm:max-w-lg lg:max-w-xl mx-auto overflow-hidden"

@@ -35,6 +35,7 @@ const COPY = {
     createAnother: 'Close',
     error: 'Could not create the practice session. Please try again.',
     shareText: 'Here is your Sproutlix practice session.',
+    validUntil: 'This link is active until',
   },
   he: {
     heading: 'יצירת תרגול להיום',
@@ -56,6 +57,7 @@ const COPY = {
     createAnother: 'סגירה',
     error: 'לא הצלחנו ליצור את התרגול. נסו שוב.',
     shareText: 'הנה התרגול שלך ב־Sproutlix.',
+    validUntil: 'הקישור פעיל עד',
   },
 } as const
 
@@ -67,6 +69,7 @@ export default function PracticeSessionBuilder({ games, locale, onClose }: Props
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [createdPath, setCreatedPath] = useState('')
+  const [createdExpiresAt, setCreatedExpiresAt] = useState('')
   const [copied, setCopied] = useState(false)
 
   const shareUrl = useMemo(() => {
@@ -102,9 +105,10 @@ export default function PracticeSessionBuilder({ games, locale, onClose }: Props
           gameIds: orderedGames.map((game) => game.id),
         }),
       })
-      const result = await response.json() as { path?: string }
+      const result = await response.json() as { path?: string; expiresAt?: string }
       if (!response.ok || !result.path) throw new Error('Create failed')
       setCreatedPath(result.path)
+      setCreatedExpiresAt(result.expiresAt ?? '')
     } catch {
       setError(copy.error)
     } finally {
@@ -182,6 +186,13 @@ export default function PracticeSessionBuilder({ games, locale, onClose }: Props
           <div className="py-4 text-center">
             <p className="text-5xl" aria-hidden="true">🔗</p>
             <h2 id="practice-session-heading" className="mt-4 text-2xl font-black text-gray-900">{copy.ready}</h2>
+            {createdExpiresAt && (
+              <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
+                {copy.validUntil}: {new Intl.DateTimeFormat(locale === 'he' ? 'he-IL' : 'en-IL', {
+                  day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+                }).format(new Date(createdExpiresAt))}
+              </p>
+            )}
             <p className="mt-3 break-all rounded-xl bg-gray-50 p-3 text-sm text-gray-600" dir="ltr">{shareUrl}</p>
             <div className="mt-6 grid grid-cols-2 gap-3">
               <button type="button" onClick={copyLink} className="rounded-xl bg-green-600 px-4 py-3 font-bold text-white hover:bg-green-700">{copied ? copy.copied : copy.copy}</button>

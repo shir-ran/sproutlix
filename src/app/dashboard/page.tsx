@@ -3,6 +3,7 @@ import Link from 'next/link'
 import DashboardTabs from '../../components/DashboardTabs'
 import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import { getAppLocale } from '@/lib/site-language'
+import type { PracticeSessionSummary } from '@/components/PracticeSessionsPanel'
 
 const PAGE_SIZE = 12
 
@@ -82,6 +83,14 @@ export default async function DashboardPage({
   const { data: publicGames, count: publicGamesCount } = await publicQuery.range(start, end)
   const hasMorePublicGames = (publicGamesCount ?? 0) > page * PAGE_SIZE
 
+  // Practice-session progress is intentionally not queried or stored here.
+  // The parent sees only the session manifest and its link expiration.
+  const { data: practiceSessionRows } = await supabase.rpc('list_my_practice_sessions')
+  const practiceSessions = (practiceSessionRows ?? []).map((session: Omit<PracticeSessionSummary, 'game_count'> & { game_count: number | string }) => ({
+    ...session,
+    game_count: Number(session.game_count),
+  })) as PracticeSessionSummary[]
+
   return (
     <div className="space-y-6">
 
@@ -114,6 +123,7 @@ export default async function DashboardPage({
         target_age={target_age}
         myGames={myGames || []}
         publicGames={publicGames || []}
+        practiceSessions={practiceSessions}
         gamesUsed={gamesUsed}
         gamesRemaining={gamesRemaining}
         isAtLimit={isAtLimit}

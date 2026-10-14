@@ -31,6 +31,10 @@ sessions that group 2–10 existing games behind one expiring share link. The
 database stores only the parent-owned session manifest. A child's completion
 progress stays in that child's browser and is not written to the database.
 
+`20261011000000_add_practice_session_revocation.sql` adds the parent dashboard
+listing and secure link revocation. The listing reports only session metadata,
+game count, and expiration status; it does not report child progress.
+
 First, run the development server:
 
 ```bash

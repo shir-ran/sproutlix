@@ -8,6 +8,7 @@ import DeleteGameButton from './DeleteGameButton'
 import TogglePublicButton from './TogglePublicButton'
 import EditGameButton from './EditGameButton';
 import PracticeSessionBuilder from './PracticeSessionBuilder'
+import PracticeSessionsPanel, { type PracticeSessionSummary } from './PracticeSessionsPanel'
 import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import type { AppLocale } from '@/lib/site-language'
 import { MAX_PRACTICE_SESSION_GAMES } from '@/lib/practice-sessions'
@@ -36,6 +37,7 @@ interface Props {
   target_age: string
   myGames: Game[]
   publicGames: Game[]
+  practiceSessions: PracticeSessionSummary[]
   gamesUsed: number
   gamesRemaining: number
   isAtLimit: boolean
@@ -54,7 +56,7 @@ const GAME_TYPE_OPTIONS = ['word_scramble', 'matching_cards', 'quiz', 'fill_blan
 
 const COPY = {
   en: {
-    myGames: 'My Games', publicGames: 'Public Games', limit: 'You have used your initial game quota',
+    myGames: 'My Games', publicGames: 'Public Games', practiceSessions: 'Practice Sessions', limit: 'You have used your initial game quota',
     remaining: (count: number) => `${count} game credit${count !== 1 ? 's' : ''} remaining`,
     used: (count: number) => `${count}/${INITIAL_GAME_QUOTA} game credits used`, quotaTitle: 'Need more games during the beta?',
     quotaText: `You have used all ${INITIAL_GAME_QUOTA} game credits. Write me a feedback about your experience and I will award you more credits.`, quotaAction: 'Request more beta games',
@@ -69,7 +71,7 @@ const COPY = {
     createPractice: 'Create practice session', selectMore: 'Select 2–10 games', clearSelection: 'Clear',
   },
   he: {
-    myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', limit: 'ניצלתם את מכסת המשחקים הראשונית',
+    myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', practiceSessions: 'תרגולים שיצרתי', limit: 'ניצלתם את מכסת המשחקים הראשונית',
     remaining: (count: number) => `נותרו ${count} קרדיטים למשחקים`, used: (count: number) => `${count}/${INITIAL_GAME_QUOTA} קרדיטים נוצלו`,
     quotaTitle: 'צריכים משחקים נוספים בתקופת הבטא?', quotaText: `ניצלתם את כל ${INITIAL_GAME_QUOTA} הקרדיטים. כתבו לי משוב קצר על ההתנסות שלכם עם האתר והמשחקים ואעניק לכם עוד קרדיטים.`,
     quotaAction: 'בקשת משחקי בטא נוספים', sortBy: 'מיון:', sorts: ['החדשים ביותר', 'הישנים ביותר', 'כותרת א׳–ת׳', 'כותרת ת׳–א׳'],
@@ -85,7 +87,7 @@ const COPY = {
 }
 
 export default function DashboardTabs({
-  tab, sort, q, language, game_type, target_age, myGames, publicGames,
+  tab, sort, q, language, game_type, target_age, myGames, publicGames, practiceSessions,
   gamesUsed, gamesRemaining, isAtLimit, page, hasMoreMyGames, hasMorePublicGames, locale
 }: Props) {
   const router = useRouter()
@@ -134,7 +136,7 @@ export default function DashboardTabs({
     <div className="w-full space-y-5">
 
       {/* ── Tab switcher ── */}
-      <div id="tab-switcher" className="flex gap-1 bg-gray-100 p-1 rounded-2xl w-fit">
+      <div id="tab-switcher" className="flex flex-wrap gap-1 bg-gray-100 p-1 rounded-2xl w-fit">
         <button
           id="tab-my-games"
           onClick={() => {
@@ -147,6 +149,19 @@ export default function DashboardTabs({
           }`}
         >
           {copy.myGames}
+        </button>
+        <button
+          id="tab-practice-sessions"
+          onClick={() => {
+            router.push(buildUrl({ tab: 'practice' }, 1))
+          }}
+          className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+            tab === 'practice'
+              ? 'bg-white text-blue-700 shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          {copy.practiceSessions}
         </button>
         <button
           id="tab-public-games"
@@ -423,6 +438,12 @@ export default function DashboardTabs({
           )}
         </div>
       )}
+
+      {tab === 'practice' && (
+        <div id="practice-sessions-panel" className="w-full">
+          <PracticeSessionsPanel sessions={practiceSessions} locale={locale} />
+        </div>
+      )}
       {showPracticeBuilder && (
         <PracticeSessionBuilder
           games={selectedGames.map(({ id, title }) => ({ id, title }))}
@@ -430,6 +451,7 @@ export default function DashboardTabs({
           onClose={() => {
             setShowPracticeBuilder(false)
             setSelectedGameIds([])
+            router.refresh()
           }}
         />
       )}
