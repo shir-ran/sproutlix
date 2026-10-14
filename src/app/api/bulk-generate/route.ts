@@ -17,6 +17,7 @@ import {
   type BulkGameType,
 } from '@/lib/constants';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { isLearningLanguage } from '@/lib/learning-languages';
 
 
 
@@ -55,10 +56,11 @@ export async function POST(request: Request) {
     gameTypes: requestedGameTypes,
     listGameCount,
     titlePrefix,     // string — e.g. "Animals Unit"
+    learningLanguage,
     translationLanguage, // string
   } = body;
 
-  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(requestedGameTypes) || requestedGameTypes.length === 0 || !requestedGameTypes.every((type) => DEFAULT_BULK_GAME_TYPES.includes(type as BulkGameType)) || !Number.isInteger(listGameCount) || listGameCount < 1 || listGameCount > MAX_LIST_GAME_COUNT || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !TRANSLATION_LANGUAGES.includes(translationLanguage)) {
+  if (!Array.isArray(words) || words.length === 0 || words.length > MAX_WORDS_PER_BULK_REQUEST || !words.every((word) => typeof word === 'string' && word.trim() && word.length <= 100) || !Array.isArray(requestedGameTypes) || requestedGameTypes.length === 0 || !requestedGameTypes.every((type) => DEFAULT_BULK_GAME_TYPES.includes(type as BulkGameType)) || !Number.isInteger(listGameCount) || listGameCount < 1 || listGameCount > MAX_LIST_GAME_COUNT || typeof titlePrefix !== 'string' || !titlePrefix.trim() || titlePrefix.length > 200 || !isLearningLanguage(learningLanguage) || !TRANSLATION_LANGUAGES.includes(translationLanguage) || learningLanguage === translationLanguage) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
   const gameTypes = [...new Set(requestedGameTypes)] as BulkGameType[];
@@ -123,10 +125,10 @@ export async function POST(request: Request) {
       try {
         for (let attempt = 1; attempt <= 2; attempt++) {
           const candidate = gameType === 'word_scramble'
-            ? await generateWordScramble(wordGroup.join('\n'), translationLanguage, itemCount)
+            ? await generateWordScramble(wordGroup.join('\n'), learningLanguage, translationLanguage, itemCount)
             : gameType === 'matching_cards'
-              ? await generateMatchingCards(wordGroup.join('\n'), translationLanguage, itemCount)
-              : await generateVocabularyQuiz(titlePrefix, wordGroup.join('\n'), translationLanguage, itemCount);
+              ? await generateMatchingCards(wordGroup.join('\n'), learningLanguage, translationLanguage, itemCount)
+              : await generateVocabularyQuiz(titlePrefix, wordGroup.join('\n'), learningLanguage, translationLanguage, itemCount);
           const validation = validateGamePayload(
             prepareGamePayload(candidate, gameType),
             gameType,
@@ -160,6 +162,7 @@ export async function POST(request: Request) {
         p_title: title,
         p_subject: titlePrefix,
         p_translation_language: translationLanguage,
+        p_learning_language: learningLanguage,
         p_game_type: gameType,
         p_payload: payload,
         p_instructions: '',

@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { extractWordsFromImage, extractWordsFromText } from '@/lib/bulkgemini';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { isLearningLanguage } from '@/lib/learning-languages';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -22,9 +23,13 @@ export async function POST(request: Request) {
 
   const formData = await request.formData();
   const file = formData.get('file') as File;
+  const learningLanguage = formData.get('learningLanguage');
 
   if (!file) {
     return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+  }
+  if (!isLearningLanguage(learningLanguage)) {
+    return NextResponse.json({ error: 'Invalid learning language' }, { status: 400 });
   }
   if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) {
     return NextResponse.json({ error: 'Files must be between 1 byte and 10 MB' }, { status: 400 });
@@ -44,7 +49,7 @@ export async function POST(request: Request) {
     ) {
       const arrayBuffer = await file.arrayBuffer();
       const base64 = Buffer.from(arrayBuffer).toString('base64');
-      const result = await extractWordsFromImage(base64, mimeType || 'image/jpeg');
+      const result = await extractWordsFromImage(base64, mimeType || 'image/jpeg', learningLanguage);
       return NextResponse.json(result);
     }
 
@@ -57,7 +62,7 @@ export async function POST(request: Request) {
       const pdfParse = (pdfParseModule as unknown as { default?: (input: Buffer) => Promise<{ text: string }> }).default;
       if (!pdfParse) throw new Error('PDF parser is unavailable');
       const parsed = await pdfParse(buffer);
-      const result = await extractWordsFromText(parsed.text);
+      const result = await extractWordsFromText(parsed.text, learningLanguage);
       return NextResponse.json(result);
     }
 
@@ -70,7 +75,7 @@ export async function POST(request: Request) {
       const arrayBuffer = await file.arrayBuffer();
       const mammoth = await import('mammoth');
       const { value: text } = await mammoth.extractRawText({ buffer: Buffer.from(arrayBuffer) });
-      const result = await extractWordsFromText(text);
+      const result = await extractWordsFromText(text, learningLanguage);
       return NextResponse.json(result);
     }
 
@@ -82,7 +87,7 @@ export async function POST(request: Request) {
       fileName.endsWith('.csv')
     ) {
       const text = await file.text();
-      const result = await extractWordsFromText(text);
+      const result = await extractWordsFromText(text, learningLanguage);
       return NextResponse.json(result);
     }
 

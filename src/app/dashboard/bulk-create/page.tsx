@@ -4,6 +4,7 @@ import { useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import BulkWordReview from '@/components/BulkWordReview';
 import { getAppLocale } from '@/lib/site-language';
+import { DEFAULT_LEARNING_LANGUAGE, getLearningLanguageLabel, LEARNING_LANGUAGES, type LearningLanguage } from '@/lib/learning-languages';
 import {
   DEFAULT_BULK_GAME_TYPES,
   DEFAULT_QUESTION_COUNT,
@@ -42,6 +43,7 @@ export default function BulkCreatePage() {
 
   // Step 1
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [learningLanguage, setLearningLanguage] = useState<LearningLanguage>(DEFAULT_LEARNING_LANGUAGE);
 
   // Step 2 — results from extraction
   const [words, setWords] = useState<string[]>([]);
@@ -80,6 +82,7 @@ export default function BulkCreatePage() {
 
     const formData = new FormData();
     formData.append('file', selectedFile);
+    formData.append('learningLanguage', learningLanguage);
 
     try {
       const res = await fetch('/api/extract-words', { method: 'POST', body: formData });
@@ -122,6 +125,7 @@ export default function BulkCreatePage() {
           gameTypes,
           listGameCount: effectiveListGameCount,
           titlePrefix: titlePrefix.trim(),
+          learningLanguage,
           translationLanguage,
         }),
       });
@@ -221,6 +225,27 @@ export default function BulkCreatePage() {
       {/* ── STEP 1: Upload ── */}
       {step === 1 && (
         <div className={cardClass}>
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">
+              {t('Language to learn', 'השפה שלומדים')}
+            </label>
+            <select
+              value={learningLanguage}
+              onChange={event => {
+                const next = event.target.value as LearningLanguage;
+                setLearningLanguage(next);
+                if (translationLanguage === next) {
+                  setTranslationLanguage(LANGUAGE_OPTIONS.find(language => language !== next) ?? 'Hebrew');
+                }
+              }}
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 transition"
+            >
+              {LEARNING_LANGUAGES.map(language => (
+                <option key={language} value={language}>{getLearningLanguageLabel(language, locale)}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
               {t('Upload your word list', 'העלו את רשימת המילים')}
@@ -420,7 +445,7 @@ export default function BulkCreatePage() {
               onChange={e => setTranslationLanguage(e.target.value)}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 transition"
             >
-              {LANGUAGE_OPTIONS.map((lang, index) => (
+              {LANGUAGE_OPTIONS.map((lang, index) => lang !== learningLanguage && (
                 <option key={lang} value={lang}>{isHebrew ? ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'][index] : lang}</option>
               ))}
             </select>

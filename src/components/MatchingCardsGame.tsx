@@ -25,6 +25,7 @@ interface GamePayload {
 
 interface Props {
   payload: GamePayload
+  learningLanguage?: string
   instructions?: string
   finishedMessage?: string
   wrongMessage?: string
@@ -66,7 +67,7 @@ function buildRound(items: MatchItem[]): { english: CardState[]; translation: Ca
   return { english, translation }
 }
 
-export default function MatchingCardsGame({ payload, instructions, finishedMessage, wrongMessage, title, gameId, locale, parentHandoffPath, practiceNavigation }: Props) {
+export default function MatchingCardsGame({ payload, learningLanguage = 'English', instructions, finishedMessage, wrongMessage, title, gameId, locale, parentHandoffPath, practiceNavigation }: Props) {
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [finished, setFinished] = useState(false)
 
@@ -282,7 +283,7 @@ export default function MatchingCardsGame({ payload, instructions, finishedMessa
       {/* Column headers */}
       <div id="column-headers" className="flex gap-3 mb-2">
         <p className="flex-1 text-center text-sm font-bold text-gray-400 uppercase tracking-wider">
-          English
+          {learningLanguage}
         </p>
         <p className="flex-1 text-center text-sm font-bold text-gray-400 uppercase tracking-wider">
           🌍

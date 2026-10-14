@@ -18,7 +18,7 @@ const COPY = {
   en: {
     heading: 'Create a practice session',
     description: 'Arrange the games, choose how long the link should work, and share one link with your child.',
-    defaultTitle: "Today's English practice",
+    defaultTitle: "Today's language practice",
     title: 'Session name',
     expires: 'Link expires after',
     days: { 1: '24 hours', 7: '7 days', 30: '30 days' },
@@ -40,7 +40,7 @@ const COPY = {
   he: {
     heading: 'יצירת תרגול להיום',
     description: 'סדרו את המשחקים, בחרו לכמה זמן הקישור יהיה פעיל ושלחו לילד קישור אחד.',
-    defaultTitle: 'תרגול האנגלית להיום',
+    defaultTitle: 'תרגול השפה להיום',
     title: 'שם התרגול',
     expires: 'הקישור יפוג לאחר',
     days: { 1: '24 שעות', 7: '7 ימים', 30: '30 ימים' },

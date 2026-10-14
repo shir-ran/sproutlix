@@ -12,12 +12,14 @@ import PracticeSessionsPanel, { type PracticeSessionSummary } from './PracticeSe
 import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import type { AppLocale } from '@/lib/site-language'
 import { MAX_PRACTICE_SESSION_GAMES } from '@/lib/practice-sessions'
+import { DEFAULT_LEARNING_LANGUAGE, getLearningLanguageLabel, isLearningLanguage } from '@/lib/learning-languages'
 
 interface Game {
   id: string
   title: string
   subject: string
   game_type: string
+  learning_language: string | null
   translation_language: string
   is_public: boolean
   created_at: string
@@ -65,7 +67,7 @@ const COPY = {
     languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'], allAges: 'All ages', age: (age: number) => `Age ${age}`,
     allTypes: 'All types', types: ['Word Scramble', 'Matching Cards', 'Quiz', 'Complete the Missing Word'],
     noPublic: 'No public games found', played: (count: number) => `▶ Played ${count} ${count === 1 ? 'time' : 'times'}`,
-    play: 'Play', emptyTitle: 'No games yet', emptyText: 'Create your first English practice game', createFirst: 'Create First Game',
+    play: 'Play', emptyTitle: 'No games yet', emptyText: 'Create your first language practice game', createFirst: 'Create First Game',
     completedRecently: 'Played through to the end recently 🎉', createNext: 'New list, same setup',
     selectForPractice: 'Add to practice session', selected: (count: number) => `${count} selected`,
     createPractice: 'Create practice session', selectMore: 'Select 2–10 games', clearSelection: 'Clear',
@@ -79,7 +81,7 @@ const COPY = {
     allLanguages: 'כל השפות', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'], allAges: 'כל הגילים',
     age: (age: number) => `גיל ${age}`, allTypes: 'כל הסוגים', types: ['ערבוב אותיות', 'קלפים תואמים', 'חידון', 'השלמת המילה החסרה'],
     noPublic: 'לא נמצאו משחקים ציבוריים', played: (count: number) => `▶ שוחק ${count} פעמים`, play: 'משחק',
-    emptyTitle: 'עדיין אין משחקים', emptyText: 'צרו את משחק התרגול הראשון שלכם באנגלית', createFirst: 'יצירת משחק ראשון',
+    emptyTitle: 'עדיין אין משחקים', emptyText: 'צרו את משחק תרגול השפה הראשון שלכם', createFirst: 'יצירת משחק ראשון',
     completedRecently: 'המשחק הושלם לאחרונה 🎉', createNext: 'רשימה חדשה, אותן הגדרות',
     selectForPractice: 'הוספה לתרגול להיום', selected: (count: number) => `${count} נבחרו`,
     createPractice: 'יצירת תרגול להיום', selectMore: 'יש לבחור 2–10 משחקים', clearSelection: 'ניקוי',
@@ -480,6 +482,8 @@ function GameCard({
   const gameTypeLabel = typeIndex >= 0 ? copy.types[typeIndex] : game.game_type.replace('_', ' ')
   const languageIndex = LANGUAGE_OPTIONS.indexOf(game.translation_language)
   const languageLabel = languageIndex >= 0 ? copy.languages[languageIndex] : game.translation_language
+  const learningLanguage = isLearningLanguage(game.learning_language) ? game.learning_language : DEFAULT_LEARNING_LANGUAGE
+  const learningLanguageLabel = getLearningLanguageLabel(learningLanguage, locale)
 
   return (
     <div
@@ -507,7 +511,7 @@ function GameCard({
             {gameTypeLabel}
           </span>
           <span className="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded-full font-medium">
-            {languageLabel}
+            {learningLanguageLabel} → {languageLabel}
           </span>
           {game.target_age !== null && (
             <span className="text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded-full font-medium">

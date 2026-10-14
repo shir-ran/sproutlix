@@ -15,8 +15,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  insert into public.profiles (id, plan, game_credits_remaining, email)
-  values (new.id, 'free', 30, new.email)
+  insert into public.profiles (id, game_credits_remaining, email)
+  values (new.id, 30, new.email)
   on conflict (id) do update
     set email = excluded.email;
 
@@ -34,8 +34,8 @@ for each row execute function public.sync_auth_user_profile_email();
 
 -- Populate the column for accounts that existed before this trigger,
 -- including users who previously signed in through Google.
-insert into public.profiles (id, plan, game_credits_remaining, email)
-select id, 'free', 30, email
+insert into public.profiles (id, game_credits_remaining, email)
+select id, 30, email
 from auth.users
 on conflict (id) do update
   set email = excluded.email;

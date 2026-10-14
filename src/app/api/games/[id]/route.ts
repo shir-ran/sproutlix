@@ -19,7 +19,7 @@ export async function GET(
 
   const { data: game, error } = await supabase
     .from('games')
-    .select('game_type, translation_language, instructions, wrong_message, finished_message, payload')
+    .select('game_type, learning_language, translation_language, instructions, wrong_message, finished_message, payload')
     .eq('id', id)
     .eq('user_id', user.id)
     .maybeSingle();
@@ -34,6 +34,7 @@ export async function GET(
 
   return NextResponse.json({
     gameType: game.game_type,
+    learningLanguage: game.learning_language ?? 'English',
     translationLanguage: game.translation_language,
     instructions: game.instructions ?? '',
     wrongMessage: game.wrong_message ?? '',

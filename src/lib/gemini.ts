@@ -1,3 +1,5 @@
+import { LEARNING_LANGUAGE_CONFIG, type LearningLanguage } from '@/lib/learning-languages';
+
 export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent'
 const REQUEST_TIMEOUT_MS = 25_000;
 const MAX_ATTEMPTS = 3;
@@ -60,20 +62,23 @@ export async function callGemini(prompt: string, requestBody?: Record<string, un
 
 const JSON_RULES = `Return ONLY a valid JSON object with no markdown, no code blocks, no explanation — just raw JSON.`;
 
-const CHILD_SAFE = `You are a children's English language learning game generator.`;
+const childSafe = (learningLanguage: LearningLanguage) =>
+  `You are a children's ${learningLanguage} language learning game generator.`;
 
 // ── Game generators ───────────────────────────────────────────────────────────
 
-export async function generateWordScramble(wordList: string, translationLanguage: string, questionCount: number) {
+export async function generateWordScramble(wordList: string, learningLanguage: LearningLanguage, translationLanguage: string, questionCount: number) {
+  const example = LEARNING_LANGUAGE_CONFIG[learningLanguage];
   const prompt = `
-${CHILD_SAFE}
+${childSafe(learningLanguage)}
 
 Given this word list: ${wordList}
+Learning language: ${learningLanguage}
 Translation language: ${translationLanguage}
 
 Create exactly ${questionCount} items. If the list has fewer than ${questionCount} words, add similar words at the same vocabulary level; if it has more, choose the ${questionCount} most useful words.
 Generate the educational content for a word scramble game. For each word:
-1. Keep correct_answer as the original English word (lowercase)
+1. Keep correct_answer as the original ${learningLanguage} word or phrase (preserve its natural spelling and accents)
 2. Provide a translation clue in ${translationLanguage}
 Do not create IDs or scrambled letters; the application creates those reliably.
 
@@ -83,8 +88,8 @@ ${JSON_RULES}
   "subject": "Vocabulary: [topic based on the words]",
   "items": [
     {
-      "correct_answer": "elephant",
-      "clue": "פיל"
+      "correct_answer": "${example.exampleWord}",
+      "clue": "text in ${translationLanguage}"
     }
   ]
 }
@@ -96,11 +101,13 @@ Rules:
   return await callGemini(prompt);
 }
 
-export async function generateMatchingCards(wordList: string, translationLanguage: string, questionCount: number) {
+export async function generateMatchingCards(wordList: string, learningLanguage: LearningLanguage, translationLanguage: string, questionCount: number) {
+  const example = LEARNING_LANGUAGE_CONFIG[learningLanguage];
   const prompt = `
-${CHILD_SAFE}
+${childSafe(learningLanguage)}
 
 Given this word list: ${wordList}
+Learning language: ${learningLanguage}
 Translation language: ${translationLanguage}
 
 Generate a matching cards game with exactly ${questionCount} pairs.
@@ -113,14 +120,15 @@ ${JSON_RULES}
   "subject": "Vocabulary: [topic based on the words]",
   "items": [
     {
-      "english": "elephant",
-      "translation": "פיל"
+      "english": "${example.exampleWord}",
+      "translation": "text in ${translationLanguage}"
     }
   ]
 }
 
 Rules:
 - Return exactly ${questionCount} items
+- The "english" JSON key is a legacy technical field name; put the ${learningLanguage} word in it
 - translation must be in ${translationLanguage}
 `;
   return await callGemini(prompt);
@@ -129,18 +137,21 @@ Rules:
 export async function generateVocabularyQuiz(
   topic: string,
   wordList: string,
+  learningLanguage: LearningLanguage,
   translationLanguage: string,
   questionCount: number
 ) {
+  const example = LEARNING_LANGUAGE_CONFIG[learningLanguage];
   const prompt = `
-${CHILD_SAFE}
+${childSafe(learningLanguage)}
 
 Given this word list: ${wordList}
+Learning language: ${learningLanguage}
 Translation language: ${translationLanguage}
 Topic: ${topic}
 
 Generate a multiple choice vocabulary quiz. For each word/phrase:
-1. The question is the English word or phrase
+1. The question is the ${learningLanguage} word or phrase
 2. The correct answer is its ${translationLanguage} translation
 3. Generate 3 plausible wrong answers in ${translationLanguage}
 4. Return exactly ${questionCount} questions. If fewer than ${questionCount} words, add similar words; if more, select ${questionCount}.
@@ -153,9 +164,9 @@ ${JSON_RULES}
   "subject": "Vocabulary Quiz: ${topic}",
   "items": [
     {
-      "question": "elephant",
-      "correct_answer": "פיל",
-      "wrong_answers": ["כלב","חתול","סוס"],
+      "question": "${example.exampleWord}",
+      "correct_answer": "text in ${translationLanguage}",
+      "wrong_answers": ["text in ${translationLanguage}","text in ${translationLanguage}","text in ${translationLanguage}"],
       "explanation": null
     }
   ]
@@ -173,18 +184,20 @@ export async function generateGrammarQuiz(
   topic: string,
   sampleQA: string,
   questionCount: number,
+  learningLanguage: LearningLanguage,
   translationLanguage: string
 ) {
   const prompt = `
-You are an expert ESL pedagogical assistant for the Sproutlix platform.
+You are an expert ${learningLanguage}-language pedagogical assistant for the Sproutlix platform.
 
 Parent inputs:
 - Topic: ${topic}
 - Examples: ${sampleQA}
+- Learning language: ${learningLanguage}
 - Number of questions: ${questionCount}
 
 Generate exactly ${questionCount} questions. Each must be:
-1. A full, natural English question (conversation style)
+1. A full, natural ${learningLanguage} question (conversation style)
 2. Have exactly 3 wrong answers representing common mistakes non-native speakers make for this grammar topic
 3. Have a 100% grammatically correct answer
 4. Include a short explanation in ${translationLanguage} of why the correct answer is right
@@ -192,7 +205,7 @@ Generate exactly ${questionCount} questions. Each must be:
 6. Do not create IDs; the application assigns them reliably.
 7. Never use blanks, underscores, missing-word sentences, or prompts such as "fill in the blank". This is a direct multiple-choice quiz, not a fill-in-the-blank game.
 
-Interpret compact examples written as "phrase - answer" as grammar mappings to test. Do not turn them into sentences with blanks. For example, "my brother and I - we" should produce a question such as "my brother and I?" with "We" as the correct answer.
+Interpret compact examples written as "phrase - answer" as grammar mappings to test. Do not turn them into sentences with blanks. Keep all questions and answer choices in ${learningLanguage}.
 
 ${JSON_RULES}
 {
@@ -215,13 +228,16 @@ ${JSON_RULES}
 export async function generateFillBlank(
   title: string,
   sentences: { sentence: string; correct_answer: string }[],
+  learningLanguage: LearningLanguage,
   translationLanguage: string,
   questionCount: number
 ) {
+  const example = LEARNING_LANGUAGE_CONFIG[learningLanguage];
   const prompt = `
-You are an expert ESL pedagogical assistant for the Sproutlix platform.
+You are an expert ${learningLanguage}-language pedagogical assistant for the Sproutlix platform.
 
 Game Title: ${title}
+Learning language: ${learningLanguage}
 
 The parent provided these sentences (with ___ marking the blank):
 ${sentences.map((s, i) => `${i + 1}. "${s.sentence}" | Correct answer: "${s.correct_answer}"`).join('\n')}
@@ -240,9 +256,9 @@ ${JSON_RULES}
   "subject": "[Vocabulary or Grammar]: [topic]",
   "items": [
     {
-      "sentence": "My sister always ___ pink clothes.",
-      "correct_answer": "wears",
-      "wrong_answers": ["wear","is wearing","worn"],
+      "sentence": "${example.exampleSentence}",
+      "correct_answer": "${example.exampleAnswer}",
+      "wrong_answers": ["string","string","string"],
       "explanation": "string in ${translationLanguage}"
     }
   ]

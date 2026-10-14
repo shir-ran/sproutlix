@@ -1,5 +1,6 @@
 import { DEFAULT_QUESTION_COUNT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants';
 import { scrambleLetters } from '@/lib/game-randomization';
+import { DEFAULT_LEARNING_LANGUAGE, isLearningLanguage, type LearningLanguage } from '@/lib/learning-languages';
 
 export const GAME_TYPES = ['word_scramble', 'matching_cards', 'quiz', 'fill_blank'] as const;
 export const TRANSLATION_LANGUAGES = ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'] as const;
@@ -13,6 +14,7 @@ export type ValidationResult<T> = ValidationSuccess<T> | ValidationFailure;
 export type GenerateGameInput = {
   title: string;
   wordList: string;
+  learningLanguage: LearningLanguage;
   translationLanguage: (typeof TRANSLATION_LANGUAGES)[number];
   instructions: string;
   wrongMessage: string;
@@ -72,7 +74,10 @@ export function validateGenerateInput(body: unknown): ValidationResult<GenerateG
   if (!wrongMessage.success) return wrongMessage;
   if (!finishedMessage.success) return finishedMessage;
   if (!GAME_TYPES.includes(body.gameType as GameType)) return { success: false, error: 'Invalid game type' };
+  const learningLanguage = body.learningLanguage ?? DEFAULT_LEARNING_LANGUAGE;
+  if (!isLearningLanguage(learningLanguage)) return { success: false, error: 'Invalid learning language' };
   if (!TRANSLATION_LANGUAGES.includes(body.translationLanguage as GenerateGameInput['translationLanguage'])) return { success: false, error: 'Invalid translation language' };
+  if (learningLanguage === body.translationLanguage) return { success: false, error: 'Learning and translation languages must be different' };
   const quizMode = body.quizMode === 'grammar' ? 'grammar' : body.quizMode === 'vocabulary' || body.quizMode === undefined ? 'vocabulary' : null;
   if (!quizMode) return { success: false, error: 'Invalid quiz mode' };
   const questionCount = typeof body.questionCount === 'number' ? body.questionCount : DEFAULT_QUESTION_COUNT;
@@ -97,7 +102,7 @@ export function validateGenerateInput(body: unknown): ValidationResult<GenerateG
     return { success: false, error: 'Provide at least three sentences, each with one blank (___)' };
   }
 
-  return { success: true, data: { title: title.data, wordList: wordList.data, translationLanguage: body.translationLanguage as GenerateGameInput['translationLanguage'], instructions: instructions.data, wrongMessage: wrongMessage.data, finishedMessage: finishedMessage.data, gameType, quizMode, sampleQA: sampleQA.data, questionCount, sentences: (sentences as GenerateGameInput['sentences']).map((sentence) => ({ ...sentence, sentence: normalizeBlank(sentence.sentence) })) } };
+  return { success: true, data: { title: title.data, wordList: wordList.data, learningLanguage, translationLanguage: body.translationLanguage as GenerateGameInput['translationLanguage'], instructions: instructions.data, wrongMessage: wrongMessage.data, finishedMessage: finishedMessage.data, gameType, quizMode, sampleQA: sampleQA.data, questionCount, sentences: (sentences as GenerateGameInput['sentences']).map((sentence) => ({ ...sentence, sentence: normalizeBlank(sentence.sentence) })) } };
 }
 
 export function validateGamePayload(payload: unknown, expectedType: GameType, quizMode?: 'vocabulary' | 'grammar', expectedItemCount?: number): ValidationResult<Record<string, unknown>> {

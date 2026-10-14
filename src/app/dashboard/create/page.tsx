@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { DEFAULT_QUESTION_COUNT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants'
+import { DEFAULT_QUESTION_COUNT, LANGUAGE_OPTIONS, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants'
 import { getAppLocale } from '@/lib/site-language'
+import { DEFAULT_LEARNING_LANGUAGE, getLearningLanguageLabel, isLearningLanguage, LEARNING_LANGUAGE_CONFIG, LEARNING_LANGUAGES, type LearningLanguage } from '@/lib/learning-languages'
 
 const COPY = {
   en: {
@@ -14,7 +15,7 @@ const COPY = {
       ['quiz', '❓', 'Quiz', 'Multiple choice'],
       ['fill_blank', '📝', 'Fill in the Blank', 'Complete sentences'],
     ],
-    translationLanguage: 'Translation Language', languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'],
+    learningLanguage: 'Language to learn', translationLanguage: 'Translation Language', languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'],
     questionCount: 'Number of Questions', questionHelp: `Optional — each new game uses ${DEFAULT_QUESTION_COUNT} by default.`, min: 'min', max: 'max',
     quizMode: 'Quiz Mode', vocabulary: 'Vocabulary', grammar: 'Grammar', wordList: 'Word List', wordListHelp: 'One word or phrase per line',
     sampleQA: 'Grammar Examples & Correct Answers', sampleQAHelp: 'Write 2–3 examples, one per line, in the format “phrase - correct answer”. Sproutlix will turn them into direct multiple-choice questions—not fill-in-the-blank sentences.',
@@ -38,7 +39,7 @@ const COPY = {
       ['quiz', '❓', 'חידון', 'שאלות אמריקאיות'],
       ['fill_blank', '📝', 'השלמת מילה', 'משלימים משפטים'],
     ],
-    translationLanguage: 'שפת התרגום', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'],
+    learningLanguage: 'השפה שלומדים', translationLanguage: 'שפת התרגום', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'],
     questionCount: 'מספר השאלות', questionHelp: `אופציונלי — כל משחק חדש כולל ${DEFAULT_QUESTION_COUNT} שאלות כברירת מחדל.`, min: 'מינימום', max: 'מקסימום',
     quizMode: 'מצב החידון', vocabulary: 'אוצר מילים', grammar: 'דקדוק', wordList: 'רשימת מילים', wordListHelp: 'מילה או צירוף אחד בכל שורה',
     sampleQA: 'דוגמאות דקדוק ותשובות נכונות', sampleQAHelp: 'כתבו 2–3 דוגמאות, אחת בכל שורה, במבנה „ביטוי - תשובה נכונה”. Sproutlix יהפוך אותן לשאלות אמריקאיות ישירות—ולא למשפטי השלמת מילה.',
@@ -65,6 +66,7 @@ export default function CreateGamePage() {
 
   // Common fields
   const [title, setTitle] = useState('')
+  const [learningLanguage, setLearningLanguage] = useState<LearningLanguage>(DEFAULT_LEARNING_LANGUAGE)
   const [translationLanguage, setTranslationLanguage] = useState('Hebrew')
   const [instructions, setInstructions] = useState('')
   const [wrongMessage, setWrongMessage] = useState('')
@@ -98,6 +100,7 @@ export default function CreateGamePage() {
         if (!response.ok) throw new Error('setup_load_failed')
         const setup = await response.json() as {
           gameType?: string
+          learningLanguage?: string
           translationLanguage?: string
           instructions?: string
           wrongMessage?: string
@@ -110,8 +113,17 @@ export default function CreateGamePage() {
         if (['word_scramble', 'matching_cards', 'quiz', 'fill_blank'].includes(setup.gameType ?? '')) {
           setGameType(setup.gameType!)
         }
+        const setupLearningLanguage = isLearningLanguage(setup.learningLanguage)
+          ? setup.learningLanguage
+          : DEFAULT_LEARNING_LANGUAGE
+        setLearningLanguage(setupLearningLanguage)
         if (['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'].includes(setup.translationLanguage ?? '')) {
-          setTranslationLanguage(setup.translationLanguage!)
+          const setupTranslationLanguage = setup.translationLanguage!
+          setTranslationLanguage(
+            setupTranslationLanguage === setupLearningLanguage
+              ? (LANGUAGE_OPTIONS.find(language => language !== setupLearningLanguage) ?? 'Hebrew')
+              : setupTranslationLanguage
+          )
         }
         setInstructions(setup.instructions ?? '')
         setWrongMessage(setup.wrongMessage ?? '')
@@ -132,6 +144,7 @@ export default function CreateGamePage() {
 
   // Derived state
   const showWordList = gameType !== 'fill_blank' && !(gameType === 'quiz' && quizMode === 'grammar')
+  const languageExamples = LEARNING_LANGUAGE_CONFIG[learningLanguage]
 
   async function handleGenerate() {
     if (!title.trim()) { setError(copy.errors.title); return }
@@ -184,6 +197,7 @@ export default function CreateGamePage() {
         body: JSON.stringify({
           title,
           wordList,
+          learningLanguage,
           translationLanguage,
           instructions,
           wrongMessage,
@@ -276,7 +290,26 @@ export default function CreateGamePage() {
           </div>
         </div>
 
-        {/* Translation Language */}
+        {/* Learning and translation languages */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">{copy.learningLanguage}</label>
+          <select
+            value={learningLanguage}
+            onChange={e => {
+              const next = e.target.value as LearningLanguage
+              setLearningLanguage(next)
+              if (translationLanguage === next) {
+                setTranslationLanguage(LANGUAGE_OPTIONS.find(language => language !== next) ?? 'Hebrew')
+              }
+            }}
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+          >
+            {LEARNING_LANGUAGES.map(language => (
+              <option key={language} value={language}>{getLearningLanguageLabel(language, locale)}</option>
+            ))}
+          </select>
+        </div>
+
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">{copy.translationLanguage}</label>
           <select
@@ -284,7 +317,7 @@ export default function CreateGamePage() {
             onChange={e => setTranslationLanguage(e.target.value)}
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
           >
-            {['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'].map((value, index) => (
+            {LANGUAGE_OPTIONS.map((value, index) => value !== learningLanguage && (
               <option key={value} value={value}>{copy.languages[index]}</option>
             ))}
           </select>
@@ -361,7 +394,7 @@ export default function CreateGamePage() {
             <textarea
               value={wordList}
               onChange={e => setWordList(e.target.value)}
-              placeholder={`elephant\nlion\nzebra`}
+              placeholder={languageExamples.wordListPlaceholder}
               rows={6}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none font-mono text-sm"
             />
@@ -381,7 +414,7 @@ export default function CreateGamePage() {
               <textarea
                 value={sampleQA}
                 onChange={e => setSampleQA(e.target.value)}
-                placeholder={`my brother and I - we\nSarah - she\nTom and Dan - they`}
+                placeholder={languageExamples.grammarPlaceholder}
                 rows={5}
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none text-sm"
               />
@@ -402,7 +435,7 @@ export default function CreateGamePage() {
             <textarea
               value={sentencesRaw}
               onChange={e => setSentencesRaw(e.target.value)}
-              placeholder={`The cat sat _ the mat.-on\nShe __ to school every day. - walks\nThe book is ___ the table. -under`}
+              placeholder={languageExamples.fillBlankPlaceholder}
               rows={6}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none text-sm"
             />

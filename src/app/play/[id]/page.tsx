@@ -63,6 +63,7 @@ export default async function PlayPage({ params, searchParams }: PlayPageProps) 
         {game.game_type === 'matching_cards' ? (
           <MatchingCardsGame
             payload={game.payload}
+            learningLanguage={game.learning_language ?? 'English'}
             instructions={game.instructions}
             finishedMessage={game.finished_message}
             wrongMessage={game.wrong_message}

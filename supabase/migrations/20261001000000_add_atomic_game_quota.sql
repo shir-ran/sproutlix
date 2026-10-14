@@ -94,8 +94,8 @@ begin
 
   -- Profiles are currently created lazily in the application. Keep that
   -- behaviour safe for accounts that do not have a profile row yet.
-  insert into public.profiles (id, plan, game_credits_remaining)
-  values (v_user_id, 'free', 30)
+  insert into public.profiles (id, game_credits_remaining)
+  values (v_user_id, 30)
   on conflict (id) do nothing;
 
   update public.profiles

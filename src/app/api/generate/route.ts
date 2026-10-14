@@ -9,14 +9,14 @@ async function generateValidatedGame(input: GenerateGameInput) {
   let lastError = 'The model returned an invalid game';
   for (let attempt = 1; attempt <= 2; attempt++) {
     const payload = input.gameType === 'matching_cards'
-      ? await generateMatchingCards(input.wordList, input.translationLanguage, input.questionCount)
+      ? await generateMatchingCards(input.wordList, input.learningLanguage, input.translationLanguage, input.questionCount)
       : input.gameType === 'quiz' && input.quizMode === 'grammar'
-        ? await generateGrammarQuiz(input.title, input.sampleQA, input.questionCount, input.translationLanguage)
+        ? await generateGrammarQuiz(input.title, input.sampleQA, input.questionCount, input.learningLanguage, input.translationLanguage)
         : input.gameType === 'quiz'
-          ? await generateVocabularyQuiz(input.title, input.wordList, input.translationLanguage, input.questionCount)
+          ? await generateVocabularyQuiz(input.title, input.wordList, input.learningLanguage, input.translationLanguage, input.questionCount)
           : input.gameType === 'fill_blank'
-            ? await generateFillBlank(input.title, input.sentences, input.translationLanguage, input.questionCount)
-            : await generateWordScramble(input.wordList, input.translationLanguage, input.questionCount);
+            ? await generateFillBlank(input.title, input.sentences, input.learningLanguage, input.translationLanguage, input.questionCount)
+            : await generateWordScramble(input.wordList, input.learningLanguage, input.translationLanguage, input.questionCount);
     const validation = validateGamePayload(prepareGamePayload(payload, input.gameType), input.gameType, input.quizMode, input.questionCount);
     if (validation.success) return validation.data;
     lastError = validation.error;
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
 
     const inputResult = validateGenerateInput(body)
     if (!inputResult.success) return NextResponse.json({ error: inputResult.error }, { status: 400 })
-    const { title, translationLanguage, instructions, wrongMessage, finishedMessage, gameType } = inputResult.data
+    const { title, learningLanguage, translationLanguage, instructions, wrongMessage, finishedMessage, gameType } = inputResult.data
     const payload = await generateValidatedGame(inputResult.data)
 
 
@@ -73,6 +73,7 @@ export async function POST(request: Request) {
       p_title: title,
       p_subject: payload.subject,
       p_translation_language: translationLanguage,
+      p_learning_language: learningLanguage,
       p_game_type: gameType || 'word_scramble',
       p_payload: payload,
       p_instructions: instructions,

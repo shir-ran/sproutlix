@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AppLocale } from '@/lib/site-language';
+import { DEFAULT_LEARNING_LANGUAGE, getLearningLanguageLabel, isLearningLanguage } from '@/lib/learning-languages';
+import { scrambleLetters } from '@/lib/game-randomization';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -39,6 +41,7 @@ type Game = {
   id: string;
   title: string;
   game_type: 'word_scramble' | 'matching_cards' | 'quiz' | 'fill_blank';
+  learning_language?: string | null;
   instructions: string | null;
   wrong_message: string | null;
   finished_message: string | null;
@@ -54,6 +57,10 @@ export default function EditGameForm({ game, locale }: { game: Game; locale: App
   const router = useRouter();
   const isHebrew = locale === 'he';
   const t = (english: string, hebrew: string) => isHebrew ? hebrew : english;
+  const learningLanguage = isLearningLanguage(game.learning_language)
+    ? game.learning_language
+    : DEFAULT_LEARNING_LANGUAGE;
+  const learningLanguageLabel = getLearningLanguageLabel(learningLanguage, locale);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -87,7 +94,7 @@ export default function EditGameForm({ game, locale }: { game: Game; locale: App
   function updateWordScrambleAnswer(index: number, newAnswer: string) {
     setItems((prev) => {
       const next = [...prev] as WordScrambleItem[];
-      const letters = newAnswer.toLowerCase().split('').sort(() => Math.random() - 0.5);
+      const letters = scrambleLetters(newAnswer);
       next[index] = { ...next[index], correct_answer: newAnswer, scrambled_letters: letters };
       return next;
     });
@@ -231,7 +238,7 @@ export default function EditGameForm({ game, locale }: { game: Game; locale: App
             <div key={item.id} id={`edit-word-item-${i}`} style={itemCardStyle}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={labelStyle}>{t('English Word', 'מילה באנגלית')}</label>
+                  <label style={labelStyle}>{isHebrew ? `מילה ב${learningLanguageLabel}` : `${learningLanguageLabel} word`}</label>
                   <input
                     style={inputStyle}
                     value={item.correct_answer}
@@ -264,7 +271,7 @@ export default function EditGameForm({ game, locale }: { game: Game; locale: App
             <div key={item.id} id={`edit-card-item-${i}`} style={itemCardStyle}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={labelStyle}>{t('English', 'אנגלית')}</label>
+                  <label style={labelStyle}>{learningLanguageLabel}</label>
                   <input
                     style={inputStyle}
                     value={item.english}
