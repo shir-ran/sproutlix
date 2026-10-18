@@ -48,6 +48,40 @@ interface CardState {
 
 const PAIRS_PER_ROUND = 4
 
+function splitIntoRounds(items: MatchItem[]): MatchItem[][] {
+  const remainder = items.length % PAIRS_PER_ROUND
+  const fullRoundCount = Math.floor(items.length / PAIRS_PER_ROUND)
+  let roundSizes: number[]
+
+  if (remainder === 1 && fullRoundCount >= 1) {
+    roundSizes = [
+      ...Array.from({ length: fullRoundCount - 1 }, () => PAIRS_PER_ROUND),
+      PAIRS_PER_ROUND + 1,
+    ]
+  } else if (remainder === 2 && fullRoundCount >= 2) {
+    roundSizes = [
+      ...Array.from({ length: fullRoundCount - 2 }, () => PAIRS_PER_ROUND),
+      PAIRS_PER_ROUND + 1,
+      PAIRS_PER_ROUND + 1,
+    ]
+  } else if (remainder === 2 && fullRoundCount === 1) {
+    // Six pairs cannot form two five-pair rounds, so balance them as 3 + 3.
+    roundSizes = [3, 3]
+  } else {
+    roundSizes = [
+      ...Array.from({ length: fullRoundCount }, () => PAIRS_PER_ROUND),
+      ...(remainder > 0 ? [remainder] : []),
+    ]
+  }
+
+  let offset = 0
+  return roundSizes.map(size => {
+    const round = items.slice(offset, offset + size)
+    offset += size
+    return round
+  })
+}
+
 function buildRound(items: MatchItem[]): { english: CardState[]; translation: CardState[] } {
   const english: CardState[] = shuffle(items.map(item => ({
     id: `en-${item.id}`,
@@ -73,14 +107,11 @@ export default function MatchingCardsGame({ payload, learningLanguage = 'English
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [finished, setFinished] = useState(false)
 
-  // Split all items into rounds of PAIRS_PER_ROUND
+  // Avoid leaving only one or two pairs in the final round by redistributing
+  // those pairs across the preceding round(s).
   const [rounds] = useState<MatchItem[][]>(() => {
     const shuffled = shuffle(payload.items)
-    const result: MatchItem[][] = []
-    for (let i = 0; i < shuffled.length; i += PAIRS_PER_ROUND) {
-      result.push(shuffled.slice(i, i + PAIRS_PER_ROUND))
-    }
-    return result
+    return splitIntoRounds(shuffled)
   })
 
   const [roundIndex, setRoundIndex] = useState(0)
