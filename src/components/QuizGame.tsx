@@ -10,6 +10,7 @@ import FinishedScreen from '@/components/FinishedScreen'
 import { shuffle } from '@/lib/game-randomization'
 import type { AppLocale } from '@/lib/site-language'
 import type { PracticeNavigation } from '@/lib/practice-sessions'
+import { useSpeech } from '@/hooks/useSpeech'
 
 
 interface QuizItem {
@@ -37,13 +38,15 @@ interface Props {
   locale?: AppLocale
   parentHandoffPath?: string
   practiceNavigation?: PracticeNavigation
+  learningLanguage?: string
 }
 
 function buildOptions(item: QuizItem): string[] {
   return shuffle([item.correct_answer, ...item.wrong_answers])
 }
 
-export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath, practiceNavigation }: Props) {
+export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath, practiceNavigation, learningLanguage = 'English' }: Props) {
+  const { speak } = useSpeech(learningLanguage)
   const [items] = useState(() => shuffle(payload.items))
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -58,6 +61,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
 
   function handleSelect(option: string) {
     if (result) return
+    speak(payload.quiz_mode === 'vocabulary' ? currentItem.question : option)
     if (option === currentItem.correct_answer) {
       setResult('correct')
     } else {
@@ -99,7 +103,7 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
 
   // ── Instructions ──────────────────────────────────────────────
   if (showInstructions && instructions) {
-    return <InstructionsScreen instructions={instructions} emoji="❓" onStart={() => setShowInstructions(false)} />
+    return <InstructionsScreen instructions={instructions} emoji="❓" locale={locale} onStart={() => setShowInstructions(false)} />
   }
 
   // ── Finished ──────────────────────────────────────────────────

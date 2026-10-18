@@ -73,6 +73,7 @@ export default async function PlayPage({ params, searchParams }: PlayPageProps) 
         ) : game.game_type === 'quiz' ? (
           <QuizGame
             payload={game.payload}
+            learningLanguage={game.learning_language ?? 'English'}
             instructions={game.instructions}
             wrongMessage={game.wrong_message}
             finishedMessage={game.finished_message}
@@ -82,6 +83,7 @@ export default async function PlayPage({ params, searchParams }: PlayPageProps) 
         ) : game.game_type === 'fill_blank' ? (
           <FillBlankGame
             payload={game.payload}
+            learningLanguage={game.learning_language ?? 'English'}
             instructions={game.instructions}
             wrongMessage={game.wrong_message}
             finishedMessage={game.finished_message}
@@ -91,6 +93,7 @@ export default async function PlayPage({ params, searchParams }: PlayPageProps) 
         ) : (
           <WordScrambleGame
             payload={game.payload}
+            learningLanguage={game.learning_language ?? 'English'}
             instructions={game.instructions}
             wrongMessage={game.wrong_message}
             finishedMessage={game.finished_message}

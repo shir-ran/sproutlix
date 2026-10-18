@@ -9,6 +9,7 @@ import FinishedScreen from '@/components/FinishedScreen'
 import { scrambleLetters, shuffleDifferent } from '@/lib/game-randomization'
 import type { AppLocale } from '@/lib/site-language'
 import type { PracticeNavigation } from '@/lib/practice-sessions'
+import { useSpeech } from '@/hooks/useSpeech'
 
 
 interface GameItem {
@@ -34,9 +35,11 @@ interface Props {
   locale?: AppLocale
   parentHandoffPath?: string
   practiceNavigation?: PracticeNavigation
+  learningLanguage?: string
 }
 
-export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath, practiceNavigation }: Props) {
+export default function WordScrambleGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath, practiceNavigation, learningLanguage = 'English' }: Props) {
+  const { speak } = useSpeech(learningLanguage)
   const [items, setItems] = useState(() => shuffleDifferent(payload.items).map((item) => ({
     ...item,
     // Re-scramble at play time so each session gets a fresh letter order.
@@ -69,6 +72,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
     const answer = selectedLetters.map(l => l.letter).join('')
     if (answer.toLowerCase() === currentItem.correct_answer.toLowerCase()) {
       setResult('correct')
+      speak(currentItem.correct_answer)
     } else {
       setResult('wrong')
     }
@@ -94,7 +98,7 @@ export default function WordScrambleGame({ payload, instructions, wrongMessage, 
 
   // ── Instructions screen ──────────────────────────────────────
   if (showInstructions && instructions) {
-    return <InstructionsScreen instructions={instructions} emoji="📖" onStart={() => setShowInstructions(false)} />
+    return <InstructionsScreen instructions={instructions} emoji="📖" locale={locale} onStart={() => setShowInstructions(false)} />
   }
 
   // ── Finished screen ──────────────────────────────────────────

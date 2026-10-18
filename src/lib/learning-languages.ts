@@ -1,6 +1,7 @@
 export const LEARNING_LANGUAGE_CONFIG = {
   English: {
     labels: { en: 'English', he: 'אנגלית' },
+    speechLocale: 'en-US',
     exampleWord: 'elephant',
     exampleSentence: 'My sister always ___ pink clothes.',
     exampleAnswer: 'wears',
@@ -10,6 +11,7 @@ export const LEARNING_LANGUAGE_CONFIG = {
   },
   French: {
     labels: { en: 'French', he: 'צרפתית' },
+    speechLocale: 'fr-FR',
     exampleWord: 'éléphant',
     exampleSentence: 'Ma sœur porte toujours des vêtements ___.',
     exampleAnswer: 'roses',
@@ -31,5 +33,10 @@ export function isLearningLanguage(value: unknown): value is LearningLanguage {
 
 export function getLearningLanguageLabel(language: LearningLanguage, locale: AppLocale): string {
   return LEARNING_LANGUAGE_CONFIG[language].labels[locale];
+}
+
+export function getSpeechLocale(language: string): string {
+  if (isLearningLanguage(language)) return LEARNING_LANGUAGE_CONFIG[language].speechLocale;
+  return LEARNING_LANGUAGE_CONFIG[DEFAULT_LEARNING_LANGUAGE].speechLocale;
 }
 

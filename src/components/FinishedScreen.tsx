@@ -7,6 +7,7 @@ import ParentHandoff from '@/components/ParentHandoff'
 import type { AppLocale } from '@/lib/site-language'
 import type { PracticeNavigation } from '@/lib/practice-sessions'
 import { markPracticeGameComplete } from '@/lib/practice-progress'
+import SpeechToggleButton from '@/components/SpeechToggleButton'
 
 interface FinishedScreenProps {
   finishedMessage?: string
@@ -59,6 +60,9 @@ export default function FinishedScreen({
       className="min-h-screen flex items-center justify-center"
       style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
     >
+      <div className="fixed right-3 top-3 z-20">
+        <SpeechToggleButton locale={locale} />
+      </div>
       <div className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-6 w-full max-w-xs mx-4">
         <div style={{ fontSize: '5rem', lineHeight: '1.2' }}>
           <CelebrationGif />

@@ -19,7 +19,40 @@ import {
 import { checkRateLimit } from '@/lib/rate-limit';
 import { isLearningLanguage } from '@/lib/learning-languages';
 
+const GEMINI_GENERATION_CONCURRENCY = 3;
 
+type GenerationJob = {
+  wordGroup: string[];
+  groupNumber: number;
+  gameType: BulkGameType;
+};
+
+type GenerationResult =
+  | { status: 'created'; game: { id: string; title: string; gameType: string } }
+  | { status: 'failed'; failure: { title: string; gameType: string; error: string } }
+  | { status: 'quota_exhausted'; failure: { title: string; gameType: string; error: string } };
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  mapper: (item: T) => Promise<R>,
+  shouldStop: () => boolean = () => false
+): Promise<Array<R | undefined>> {
+  const results: Array<R | undefined> = new Array(items.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (!shouldStop()) {
+      const currentIndex = nextIndex++;
+      if (currentIndex >= items.length) return;
+      results[currentIndex] = await mapper(items[currentIndex]);
+    }
+  }
+
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return results;
+}
 
 function splitWordsEvenly(words: string[], groupCount: number): string[][] {
   const baseSize = Math.floor(words.length / groupCount);
@@ -106,20 +139,22 @@ export async function POST(request: Request) {
     );
   }
 
-  // 5. Generate all games sequentially
-  // We stream progress via a simple array of results returned at the end.
-  // (True streaming would require SSE — keeping it simple for now)
-  const createdGames: { id: string; title: string; gameType: string }[] = [];
-  const failures: { title: string; gameType: string; error: string }[] = [];
+  // 5. Generate a small number of games concurrently. Bounding concurrency
+  // avoids turning Gemini's per-request retries into a large traffic spike.
   let quotaExhausted = false;
+  const jobs: GenerationJob[] = groups.flatMap((wordGroup, groupIndex) =>
+    gameTypes.map(gameType => ({
+      wordGroup,
+      groupNumber: groupIndex + 1,
+      gameType,
+    }))
+  );
 
-  generationLoop:
-  for (let gi = 0; gi < groups.length; gi++) {
-    const wordGroup = groups[gi];
-    const groupNumber = gi + 1;
-    const itemCount = Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, wordGroup.length));
-
-    for (const gameType of gameTypes) {
+  const results = await mapWithConcurrency(
+    jobs,
+    GEMINI_GENERATION_CONCURRENCY,
+    async ({ wordGroup, groupNumber, gameType }): Promise<GenerationResult> => {
+      const itemCount = Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, wordGroup.length));
       // Generate payload
       let payload: Record<string, unknown> | undefined;
       try {
@@ -144,8 +179,14 @@ export async function POST(request: Request) {
         if (!payload) throw new Error('The model did not return a valid payload');
       } catch (error) {
         const groupSuffix = groups.length > 1 ? ` ${groupNumber}` : '';
-        failures.push({ title: `${titlePrefix} — ${gameType}${groupSuffix}`, gameType, error: error instanceof Error ? error.message : 'Generation failed' });
-        continue;
+        return {
+          status: 'failed',
+          failure: {
+            title: `${titlePrefix} — ${gameType}${groupSuffix}`,
+            gameType,
+            error: error instanceof Error ? error.message : 'Generation failed',
+          },
+        };
       }
 
       const gameTypeLabel: Record<BulkGameType, string> = {
@@ -175,24 +216,42 @@ export async function POST(request: Request) {
         if (createError.message.includes('insufficient_game_credits')) {
           console.error('Game quota exhausted during bulk generation', { title, gameType, createError });
           quotaExhausted = true;
-          failures.push({ title, gameType, error: 'Game quota was exhausted by another request' });
-          break generationLoop;
+          return {
+            status: 'quota_exhausted',
+            failure: { title, gameType, error: 'Game quota was exhausted by another request' },
+          };
         }
         console.error('Database error during bulk generation', { title, gameType, createError });
-        failures.push({ title, gameType, error: createError.message || 'Database insert failed' });
-        continue;
+        return {
+          status: 'failed',
+          failure: { title, gameType, error: createError.message || 'Database insert failed' },
+        };
       }
 
       const result = created as { game_id: string; remaining_credits: number } | null;
       if (!result?.game_id) {
         console.error('Database did not return the created game', { title, gameType, created });
-        failures.push({ title, gameType, error: 'Database did not return the created game' });
-        continue;
+        return {
+          status: 'failed',
+          failure: { title, gameType, error: 'Database did not return the created game' },
+        };
       }
 
-      createdGames.push({ id: result.game_id, title, gameType });
-    }
-  }
+      return {
+        status: 'created',
+        game: { id: result.game_id, title, gameType },
+      };
+    },
+    () => quotaExhausted
+  );
+
+  const completedResults = results.filter((result): result is GenerationResult => result !== undefined);
+  const createdGames = completedResults
+    .filter((result): result is Extract<GenerationResult, { status: 'created' }> => result.status === 'created')
+    .map(result => result.game);
+  const failures = completedResults
+    .filter((result): result is Exclude<GenerationResult, { status: 'created' }> => result.status !== 'created')
+    .map(result => result.failure);
 
   return NextResponse.json({ games: createdGames, failures, quotaExhausted });
 }

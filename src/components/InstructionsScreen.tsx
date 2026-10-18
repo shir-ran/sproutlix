@@ -1,16 +1,23 @@
+import SpeechToggleButton from '@/components/SpeechToggleButton'
+import type { AppLocale } from '@/lib/site-language'
+
 interface InstructionsScreenProps {
   instructions: string
   emoji?: string
   onStart: () => void
+  locale?: AppLocale
 }
 
-export default function InstructionsScreen({ instructions, emoji = '📖', onStart }: InstructionsScreenProps) {
+export default function InstructionsScreen({ instructions, emoji = '📖', onStart, locale = 'en' }: InstructionsScreenProps) {
   return (
     <div
       id="instructions-screen"
       className="min-h-screen flex items-start justify-center pt-12"
       style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)' }}
     >
+      <div className="fixed right-3 top-3 z-20">
+        <SpeechToggleButton locale={locale} />
+      </div>
       <div className="bg-white rounded-3xl shadow-2xl p-10 text-center space-y-8 w-full max-w-xs mx-4">
         <div style={{ fontSize: '5rem', lineHeight: '1' }}>{emoji}</div>
         <p

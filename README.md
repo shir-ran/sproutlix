@@ -2,6 +2,21 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Bulk generation architecture
+
+Bulk game creation currently runs inside the `/api/bulk-generate` request. It
+uses a small, bounded worker pool to generate up to three games concurrently,
+then returns the collected successes and failures when the batch is complete.
+The limit keeps normal batches responsive without allowing Gemini retries to
+create an unbounded request spike.
+
+As usage grows, reconsider this synchronous request model. Move bulk generation
+to an event-driven job queue with durable jobs, bounded background workers,
+retry and idempotency controls, persisted progress, and client-side status
+polling or push updates. This will prevent large batches from depending on a
+single HTTP request and will make model traffic easier to rate-limit across
+multiple users.
+
 ### Database migration
 
 Before running this version, apply the SQL in

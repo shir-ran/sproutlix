@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { AppLocale } from '@/lib/site-language'
+import SpeechToggleButton from '@/components/SpeechToggleButton'
 
 interface GameHeaderProps {
   gameTitle?: string | null
@@ -32,7 +33,9 @@ export default function GameHeader({ gameTitle, practiceBoardPath, locale = 'en'
             <h2 className="text-sm sm:text-base font-semibold text-gray-700 truncate">{gameTitle}</h2>
           </div>
         )}
-        <div className={practiceBoardPath ? 'w-11 sm:w-36' : 'w-8'}></div>
+        <div className={practiceBoardPath ? 'flex w-11 shrink-0 justify-end sm:w-36' : 'flex w-11 shrink-0 justify-end'}>
+          <SpeechToggleButton locale={locale} />
+        </div>
       </div>
     </header>
   )

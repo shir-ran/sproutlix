@@ -9,6 +9,7 @@ import FinishedScreen from '@/components/FinishedScreen'
 import { shuffle } from '@/lib/game-randomization'
 import type { AppLocale } from '@/lib/site-language'
 import type { PracticeNavigation } from '@/lib/practice-sessions'
+import { useSpeech } from '@/hooks/useSpeech'
 
 
 interface MatchItem {
@@ -68,6 +69,7 @@ function buildRound(items: MatchItem[]): { english: CardState[]; translation: Ca
 }
 
 export default function MatchingCardsGame({ payload, learningLanguage = 'English', instructions, finishedMessage, wrongMessage, title, gameId, locale, parentHandoffPath, practiceNavigation }: Props) {
+  const { speak } = useSpeech(learningLanguage)
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [finished, setFinished] = useState(false)
 
@@ -103,6 +105,8 @@ export default function MatchingCardsGame({ payload, learningLanguage = 'English
 
   function handleCardClick(card: CardState) {
     if (card.matched || wrongPair) return
+    /// Speak the English card text when clicked where English === the kearned language for legacy reasons
+    if (card.type === 'english') speak(card.text)
 
     if (selectedCard?.id === card.id) {
       setSelectedCard(null)
@@ -189,7 +193,7 @@ export default function MatchingCardsGame({ payload, learningLanguage = 'English
 
   // ── Instructions screen ──────────────────────────────────────
   if (showInstructions && instructions) {
-    return <InstructionsScreen instructions={instructions} emoji="🎭" onStart={() => setShowInstructions(false)} />
+    return <InstructionsScreen instructions={instructions} emoji="🎭" locale={locale} onStart={() => setShowInstructions(false)} />
   }
 
   // ── Finished screen ──────────────────────────────────────────
