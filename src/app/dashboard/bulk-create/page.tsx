@@ -456,7 +456,9 @@ export default function BulkCreatePage() {
             📊 {isHebrew
               ? `${effectiveListGameCount} קבוצות מילים × ${gameTypes.length} סוגים = `
               : `${effectiveListGameCount} word group${effectiveListGameCount !== 1 ? 's' : ''} × ${gameTypes.length} type${gameTypes.length !== 1 ? 's' : ''} = `}
-            <span className="font-black text-green-700">{isHebrew ? `${estimatedGames} משחקים` : `${estimatedGames} game${estimatedGames !== 1 ? 's' : ''}`}</span>
+            <span className="font-black text-green-700">{isHebrew
+              ? `${estimatedGames} ${estimatedGames === 1 ? 'משחק' : 'משחקים'}`
+              : `${estimatedGames} game${estimatedGames === 1 ? '' : 's'}`}</span>
           </div>
 
           {error && (
@@ -470,7 +472,9 @@ export default function BulkCreatePage() {
             disabled={gameTypes.length === 0 || !titlePrefix.trim()}
             className="w-full bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white font-semibold py-4 rounded-xl transition-colors text-lg"
           >
-            {isHebrew ? `✨ יצירת ${estimatedGames} משחקים` : `✨ Generate ${estimatedGames} Games`}
+            {isHebrew
+              ? `✨ יצירת ${estimatedGames} ${estimatedGames === 1 ? 'משחק' : 'משחקים'}`
+              : `✨ Generate ${estimatedGames} Game${estimatedGames === 1 ? '' : 's'}`}
           </button>
         </div>
       )}
