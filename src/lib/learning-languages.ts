@@ -19,6 +19,16 @@ export const LEARNING_LANGUAGE_CONFIG = {
     grammarPlaceholder: 'Paul et moi - nous\nMarie - elle\nTom et Léa - ils',
     fillBlankPlaceholder: 'Le chat est ___ la table. -sur\nNous ___ au parc. -allons\nElle porte une robe ___. -rouge',
   },
+  Korean: {
+    labels: { en: 'Korean', he: 'קוריאנית' },
+    speechLocale: 'ko-KR',
+    exampleWord: '코끼리',
+    exampleSentence: '제 동생은 항상 분홍색 옷을 ___.',
+    exampleAnswer: '입어요',
+    wordListPlaceholder: '코끼리\n사자\n얼룩말',
+    grammarPlaceholder: '먹다 - 먹어요\n가다 - 가요\n공부하다 - 공부해요',
+    fillBlankPlaceholder: '고양이가 의자 ___ 있어요. -아래에\n저는 매일 학교에 ___. -가요\n책이 책상 ___ 있어요. -위에',
+  },
 } as const;
 
 export type LearningLanguage = keyof typeof LEARNING_LANGUAGE_CONFIG;
