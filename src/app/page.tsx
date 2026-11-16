@@ -91,6 +91,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <Link href={`/guide?lang=${locale}`} className="rounded-xl border-2 border-green-600 bg-white px-5 py-2.5 text-base font-bold text-green-700 shadow-sm transition hover:bg-green-50">
               {copy.parentGuide}
             </Link>
+            <Link href={`/practice-sessions?lang=${locale}`} className="rounded-xl border-2 border-green-600 bg-white px-5 py-2.5 text-base font-bold text-green-700 shadow-sm transition hover:bg-green-50">
+              {copy.practiceSessions}
+            </Link>
             <Link href={`/about?lang=${locale}`} className="rounded-xl border-2 border-green-600 bg-green-600 px-5 py-2.5 text-base font-bold text-white shadow-sm transition hover:bg-green-700">
               {copy.about}
             </Link>

@@ -3,6 +3,7 @@ import { INITIAL_GAME_QUOTA } from '@/lib/constants'
 
 type LandingCopy = {
   parentGuide: string
+  practiceSessions: string
   about: string
   signIn: string
   badge: string
@@ -34,6 +35,7 @@ type LandingCopy = {
 export const landingCopy: Record<AppLocale, LandingCopy> = {
   en: {
     parentGuide: 'Parent guide',
+    practiceSessions: 'Practice sessions',
     about: 'About Sproutlix',
     signIn: 'Sign in',
     badge: 'Personalised English, French and Korean practice in minutes',
@@ -77,6 +79,7 @@ export const landingCopy: Record<AppLocale, LandingCopy> = {
   },
   he: {
     parentGuide: 'מדריך להורים',
+    practiceSessions: 'תרגולים',
     about: 'אודות Sproutlix',
     signIn: 'התחברות',
     badge: 'תרגול אישי באנגלית, צרפתית וקוריאנית בתוך דקות',

@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 import { absoluteUrl } from '@/lib/site-url'
 import { sampleGameCards } from '@/lib/sample-games'
 
-const lastModified = new Date('2026-10-06T00:00:00+03:00')
+const lastModified = new Date('2026-11-16T00:00:00+02:00')
 
 function localizedEntries(
   englishPath: string,
@@ -31,6 +31,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...localizedEntries('/?lang=en', '/?lang=he', 1, 'weekly'),
     ...localizedEntries('/guide?lang=en', '/guide?lang=he', 0.7, 'monthly'),
+    ...localizedEntries('/practice-sessions?lang=en', '/practice-sessions?lang=he', 0.8, 'monthly'),
     ...localizedEntries('/about?lang=en', '/about?lang=he', 0.6, 'monthly'),
     {
       url: absoluteUrl('/he/english-vocabulary-practice'),
