@@ -166,54 +166,58 @@ export default function DashboardTabs({
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter') handleSearch()
+    if (e.key !== 'Enter') return
+
+    e.preventDefault()
+    // Enter confirms an IME candidate for languages such as Korean; waiting prevents a search with incomplete composed text, while keyCode 229 covers Safari's event-ordering fallback.
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
+
+    handleSearch()
   }
 
   return (
     <div className="w-full space-y-5">
 
       {/* ── Tab switcher ── */}
-      <div id="tab-switcher" className="flex flex-wrap gap-1 bg-gray-100 p-1 rounded-2xl w-fit">
-        <button
+      {/* These controls change the URL, so real links preserve navigation semantics, browser history, and open-in-new-tab behavior. */}
+      <nav id="tab-switcher" aria-label={locale === 'he' ? 'חלקי הדשבורד' : 'Dashboard sections'} className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-gray-100 p-1">
+        <Link
           id="tab-my-games"
-          onClick={() => {
-            router.push(buildUrl({ tab: 'my' }, 1))
-          }}
-          className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+          href={buildUrl({ tab: 'my' }, 1)}
+          aria-current={tab === 'my' ? 'page' : undefined}
+          className={`shrink-0 px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === 'my'
               ? 'bg-white text-green-700 shadow-sm'
               : 'text-gray-500 hover:text-gray-700'
           }`}
         >
           {copy.myGames}
-        </button>
-        <button
+        </Link>
+        <Link
           id="tab-practice-sessions"
-          onClick={() => {
-            router.push(buildUrl({ tab: 'practice' }, 1))
-          }}
-          className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+          href={buildUrl({ tab: 'practice' }, 1)}
+          aria-current={tab === 'practice' ? 'page' : undefined}
+          className={`shrink-0 px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === 'practice'
               ? 'bg-white text-blue-700 shadow-sm'
               : 'text-gray-500 hover:text-gray-700'
           }`}
         >
           {copy.practiceSessions}
-        </button>
-        <button
+        </Link>
+        <Link
           id="tab-public-games"
-          onClick={() => {
-            router.push(buildUrl({ tab: 'public' }, 1))
-          }}
-          className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+          href={buildUrl({ tab: 'public' }, 1)}
+          aria-current={tab === 'public' ? 'page' : undefined}
+          className={`shrink-0 px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === 'public'
               ? 'bg-white text-green-700 shadow-sm'
               : 'text-gray-500 hover:text-gray-700'
           }`}
         >
           {copy.publicGames}
-        </button>
-      </div>
+        </Link>
+      </nav>
 
       {/* ── MY GAMES TAB ── */}
       {tab === 'my' && (

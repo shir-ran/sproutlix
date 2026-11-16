@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  /* Sproutlix currently has a light-only component palette; declaring that support keeps native controls consistent instead of applying an incomplete automatic dark theme. */
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -12,13 +14,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
@@ -28,4 +23,14 @@ body {
 button,
 a {
   touch-action: manipulation;
+}
+
+/* Native modal dialogs need scroll containment so gestures inside the top layer do not scroll the inert page underneath. */
+dialog:modal,
+dialog::backdrop {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
 }

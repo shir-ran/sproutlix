@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import type { AppLocale } from '@/lib/site-language'
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export default function TogglePublicButton({ gameId, isPublic, targetAge, locale = 'en' }: Props) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const copy = locale === 'he' ? {
     updateError: 'לא ניתן לעדכן את נראות המשחק', ageError: `בחרו גיל בין ${MIN_RECOMMENDED_AGE} ל-${MAX_RECOMMENDED_AGE}, או השאירו את השדה ריק.`,
     public: '🔓 ציבורי', private: '🔒 פרטי', title: 'לפרסם את המשחק?',
@@ -33,6 +34,12 @@ export default function TogglePublicButton({ gameId, isPublic, targetAge, locale
   const [showPublishDialog, setShowPublishDialog] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
+
+  useEffect(() => {
+    if (!showPublishDialog) return
+    // A native modal supplies focus containment, an inert background, Escape/back dismissal, and focus return without a custom focus trap.
+    if (!dialogRef.current?.open) dialogRef.current?.showModal()
+  }, [showPublishDialog])
 
   async function updateVisibility(nextPublic: boolean, nextAge: number | null) {
     setLoading(true)
@@ -91,19 +98,20 @@ export default function TogglePublicButton({ gameId, isPublic, targetAge, locale
         {loading ? '...' : currentState ? copy.public : copy.private}
       </button>
 
+      {/* closedby="any" preserves the existing click-outside dismissal as a progressive enhancement while native Escape/back dismissal works across browsers. */}
       {showPublishDialog && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/45 p-4"
-          role="presentation"
-          onMouseDown={event => {
-            if (event.currentTarget === event.target && !loading) setShowPublishDialog(false)
+        <dialog
+          ref={dialogRef}
+          aria-labelledby={`publish-title-${gameId}`}
+          closedby={loading ? 'none' : 'any'}
+          onCancel={event => {
+            if (loading) event.preventDefault()
           }}
+          onClose={() => setShowPublishDialog(false)}
+          className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-transparent p-0 shadow-2xl backdrop:bg-gray-950/45"
         >
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`publish-title-${gameId}`}
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            className="rounded-2xl bg-white p-6"
           >
             <h2 id={`publish-title-${gameId}`} className="text-xl font-bold text-gray-800">
               {copy.title}
@@ -134,7 +142,7 @@ export default function TogglePublicButton({ gameId, isPublic, targetAge, locale
             <div className="mt-6 flex gap-3">
               <button
                 type="button"
-                onClick={() => setShowPublishDialog(false)}
+                onClick={() => dialogRef.current?.close()}
                 disabled={loading}
                 className="flex-1 rounded-xl bg-gray-100 px-4 py-3 font-semibold text-gray-700 hover:bg-gray-200 disabled:opacity-50"
               >
@@ -150,7 +158,7 @@ export default function TogglePublicButton({ gameId, isPublic, targetAge, locale
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   )

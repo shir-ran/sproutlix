@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { getSiteUrl } from '@/lib/site-url'
@@ -34,6 +34,12 @@ export const metadata: Metadata = {
     description: 'Create personal English, French and Korean practice games with built-in pronunciation.',
     images: ['/social/sproutlix-facebook-post.png'],
   },
+};
+
+// Declaring the supported scheme in the document head lets the browser style its initial canvas and native UI before CSS loads, avoiding a mismatched dark flash.
+export const viewport: Viewport = {
+  colorScheme: 'light',
+  themeColor: '#f0fdf4',
 };
 
 export default function RootLayout({

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AppLocale } from '@/lib/site-language'
 
 export interface PracticeSessionBuilderGame {
@@ -62,6 +62,7 @@ const COPY = {
 } as const
 
 export default function PracticeSessionBuilder({ games, locale, onClose }: Props) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const copy = COPY[locale]
   const [orderedGames, setOrderedGames] = useState(games)
   const [title, setTitle] = useState<string>(copy.defaultTitle)
@@ -71,6 +72,11 @@ export default function PracticeSessionBuilder({ games, locale, onClose }: Props
   const [createdPath, setCreatedPath] = useState('')
   const [createdExpiresAt, setCreatedExpiresAt] = useState('')
   const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    // showModal() promotes the native dialog to the top layer and lets the browser manage focus, page inertness, and Escape/back dismissal.
+    if (!dialogRef.current?.open) dialogRef.current?.showModal()
+  }, [])
 
   const shareUrl = useMemo(() => {
     if (!createdPath || typeof window === 'undefined') return ''
@@ -135,9 +141,20 @@ export default function PracticeSessionBuilder({ games, locale, onClose }: Props
     }
   }
 
+  function closeDialog() {
+    dialogRef.current?.close()
+  }
+
+  // The native element already exposes dialog semantics, so duplicating role="dialog" or aria-modal would create conflicting accessibility information.
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="practice-session-heading">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl" dir={locale === 'he' ? 'rtl' : 'ltr'}>
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="practice-session-heading"
+      closedby="any"
+      onClose={onClose}
+      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl bg-transparent p-0 shadow-2xl backdrop:bg-gray-950/50"
+    >
+      <div className="bg-white p-6" dir={locale === 'he' ? 'rtl' : 'ltr'}>
         {!createdPath ? (
           <>
             <h2 id="practice-session-heading" className="text-2xl font-black text-gray-900">{copy.heading}</h2>
@@ -148,6 +165,7 @@ export default function PracticeSessionBuilder({ games, locale, onClose }: Props
               id="practice-session-title"
               value={title}
               maxLength={120}
+              autoFocus
               onChange={(event) => setTitle(event.target.value)}
               className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-100"
             />
@@ -178,7 +196,7 @@ export default function PracticeSessionBuilder({ games, locale, onClose }: Props
 
             {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
             <div className="mt-6 flex gap-3">
-              <button type="button" onClick={onClose} className="flex-1 rounded-xl border border-gray-200 px-4 py-3 font-bold text-gray-600 hover:bg-gray-50">{copy.close}</button>
+              <button type="button" onClick={closeDialog} className="flex-1 rounded-xl border border-gray-200 px-4 py-3 font-bold text-gray-600 hover:bg-gray-50">{copy.close}</button>
               <button type="button" onClick={createSession} disabled={!title.trim() || submitting} className="flex-[2] rounded-xl bg-green-600 px-4 py-3 font-bold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50">{submitting ? copy.creating : copy.create}</button>
             </div>
           </>
@@ -198,10 +216,10 @@ export default function PracticeSessionBuilder({ games, locale, onClose }: Props
               <button type="button" onClick={copyLink} className="rounded-xl bg-green-600 px-4 py-3 font-bold text-white hover:bg-green-700">{copied ? copy.copied : copy.copy}</button>
               <button type="button" onClick={shareLink} className="rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700">{copy.share}</button>
             </div>
-            <button type="button" onClick={onClose} className="mt-4 text-sm font-bold text-gray-500 hover:text-gray-700 hover:underline">{copy.createAnother}</button>
+            <button type="button" onClick={closeDialog} className="mt-4 text-sm font-bold text-gray-500 hover:text-gray-700 hover:underline">{copy.createAnother}</button>
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   )
 }
