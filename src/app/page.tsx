@@ -9,12 +9,12 @@ import { absoluteUrl } from '@/lib/site-url'
 
 const HOME_METADATA = {
   en: {
-    title: 'Personal English vocabulary games for kids | Sproutlix',
-    description: 'Turn your child’s English word list into personalised quizzes, matching cards, word scrambles and fill-in-the-blank games. Children play without an account.',
+    title: 'English, French and Korean games for kids | Sproutlix',
+    description: 'Turn English, French or Korean learning material into personalised games with built-in text-to-speech. Children play without an account.',
   },
   he: {
-    title: 'משחקים לתרגול אוצר מילים באנגלית לילדים | Sproutlix',
-    description: 'יוצרים משחקי אנגלית אישיים מרשימת המילים של הילד: חידונים, התאמת מילים, ערבוב אותיות והשלמת משפטים. הילדים משחקים ללא הרשמה.',
+    title: 'משחקי אנגלית, צרפתית וקוריאנית לילדים | Sproutlix',
+    description: 'הופכים חומר לימוד באנגלית, צרפתית או קוריאנית למשחקים אישיים עם הקראת מילים בקול. הילדים משחקים ללא הרשמה.',
   },
 } as const
 

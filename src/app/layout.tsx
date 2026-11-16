@@ -16,22 +16,22 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
   title: {
-    default: "Sproutlix | Personal English games for kids",
+    default: "Sproutlix | Personal language games for kids",
     template: "%s | Sproutlix",
   },
-  description: "Create personal English practice games for kids in under a minute.",
+  description: "Create personal English, French and Korean practice games with built-in pronunciation.",
   applicationName: 'Sproutlix',
   openGraph: {
     type: 'website',
     siteName: 'Sproutlix',
-    title: 'Sproutlix | Personal English games for kids',
-    description: 'Create personal English practice games for kids in under a minute.',
-    images: [{ url: '/social/sproutlix-facebook-post.png', width: 1200, height: 630, alt: 'Sproutlix English practice games for children' }],
+    title: 'Sproutlix | Personal language games for kids',
+    description: 'Create personal English, French and Korean practice games with built-in pronunciation.',
+    images: [{ url: '/social/sproutlix-facebook-post.png', width: 1200, height: 630, alt: 'Sproutlix language practice games for children' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Sproutlix | Personal English games for kids',
-    description: 'Create personal English practice games for kids in under a minute.',
+    title: 'Sproutlix | Personal language games for kids',
+    description: 'Create personal English, French and Korean practice games with built-in pronunciation.',
     images: ['/social/sproutlix-facebook-post.png'],
   },
 };

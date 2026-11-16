@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import GameHeader from '@/components/GameHeader'
 import ProgressBar from '@/components/ProgressBar'
@@ -59,9 +59,15 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
   const currentItem = items[currentIndex]
   const currentOptions = options[currentIndex]
 
+  useEffect(() => {
+    if (payload.quiz_mode === 'vocabulary' && !showInstructions && !finished) {
+      speak(currentItem.question)
+    }
+  }, [currentIndex, currentItem.question, finished, payload.quiz_mode, showInstructions, speak])
+
   function handleSelect(option: string) {
     if (result) return
-    speak(payload.quiz_mode === 'vocabulary' ? currentItem.question : option)
+    if (payload.quiz_mode === 'grammar') speak(option)
     if (option === currentItem.correct_answer) {
       setResult('correct')
     } else {
