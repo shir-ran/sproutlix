@@ -12,7 +12,7 @@ import PracticeSessionsPanel, { type PracticeSessionSummary } from './PracticeSe
 import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import type { AppLocale } from '@/lib/site-language'
 import { MAX_PRACTICE_SESSION_GAMES } from '@/lib/practice-sessions'
-import { DEFAULT_LEARNING_LANGUAGE, getLearningLanguageLabel, isLearningLanguage } from '@/lib/learning-languages'
+import { DEFAULT_LEARNING_LANGUAGE, getLearningLanguageLabel, isLearningLanguage, LEARNING_LANGUAGES } from '@/lib/learning-languages'
 
 interface Game {
   id: string
@@ -37,6 +37,10 @@ interface Props {
   language: string
   game_type: string
   target_age: string
+  my_language: string
+  my_game_type: string
+  created_from: string
+  created_to: string
   myGames: Game[]
   publicGames: Game[]
   practiceSessions: PracticeSessionSummary[]
@@ -71,6 +75,8 @@ const COPY = {
     completedRecently: 'Played through to the end recently 🎉', createNext: 'New list, same setup',
     selectForPractice: 'Add to practice session', selected: (count: number) => `${count} selected`,
     createPractice: 'Create practice session', selectMore: 'Select 2–10 games', clearSelection: 'Clear',
+    filterMyGames: 'Filter my games', applyFilters: 'Apply filters', noMyGames: 'No games match these filters',
+    targetLanguage: 'Target language', gameType: 'Game type', allLearningLanguages: 'All target languages', createdFrom: 'Created from', createdTo: 'Created through',
   },
   he: {
     myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', practiceSessions: 'תרגולים שיצרתי', limit: 'ניצלתם את מכסת המשחקים הראשונית',
@@ -85,11 +91,14 @@ const COPY = {
     completedRecently: 'המשחק הושלם לאחרונה 🎉', createNext: 'רשימה חדשה, אותן הגדרות',
     selectForPractice: 'הוספה לתרגול להיום', selected: (count: number) => `${count} נבחרו`,
     createPractice: 'יצירת תרגול להיום', selectMore: 'יש לבחור 2–10 משחקים', clearSelection: 'ניקוי',
+    filterMyGames: 'סינון המשחקים שלי', applyFilters: 'הפעלת מסננים', noMyGames: 'לא נמצאו משחקים שמתאימים למסננים',
+    targetLanguage: 'שפת לימוד', gameType: 'סוג משחק', allLearningLanguages: 'כל שפות הלימוד', createdFrom: 'נוצר מתאריך', createdTo: 'נוצר עד תאריך',
   },
 }
 
 export default function DashboardTabs({
   tab, sort, q, language, game_type, target_age, myGames, publicGames, practiceSessions,
+  my_language, my_game_type, created_from, created_to,
   gamesUsed, gamesRemaining, isAtLimit, page, hasMoreMyGames, hasMorePublicGames, locale
 }: Props) {
   const router = useRouter()
@@ -100,6 +109,10 @@ export default function DashboardTabs({
   const [selectedLanguage, setSelectedLanguage] = useState(language)
   const [selectedType, setSelectedType] = useState(game_type)
   const [selectedAge, setSelectedAge] = useState(target_age)
+  const [selectedMyLanguage, setSelectedMyLanguage] = useState(my_language)
+  const [selectedMyType, setSelectedMyType] = useState(my_game_type)
+  const [selectedCreatedFrom, setSelectedCreatedFrom] = useState(created_from)
+  const [selectedCreatedTo, setSelectedCreatedTo] = useState(created_to)
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
   const [showPracticeBuilder, setShowPracticeBuilder] = useState(false)
   const currentPage = Number(page) || 1
@@ -122,12 +135,34 @@ export default function DashboardTabs({
     params.set('language', overrides.language ?? language)
     params.set('game_type', overrides.game_type ?? game_type)
     params.set('target_age', overrides.target_age ?? target_age)
+    params.set('my_language', overrides.my_language ?? my_language)
+    params.set('my_game_type', overrides.my_game_type ?? my_game_type)
+    params.set('created_from', overrides.created_from ?? created_from)
+    params.set('created_to', overrides.created_to ?? created_to)
     params.set('page', String(overrides.page ?? nextPage))
     return `${pathname}?${params.toString()}`
   }
 
   function handleSearch() {
     router.push(buildUrl({ tab: 'public', q: searchInput, language: selectedLanguage, game_type: selectedType, target_age: selectedAge }, 1))
+  }
+
+  function handleMyGamesFilter() {
+    router.push(buildUrl({
+      tab: 'my',
+      my_language: selectedMyLanguage,
+      my_game_type: selectedMyType,
+      created_from: selectedCreatedFrom,
+      created_to: selectedCreatedTo,
+    }, 1))
+  }
+
+  function clearMyGamesFilters() {
+    setSelectedMyLanguage('')
+    setSelectedMyType('')
+    setSelectedCreatedFrom('')
+    setSelectedCreatedTo('')
+    router.push(buildUrl({ tab: 'my', my_language: '', my_game_type: '', created_from: '', created_to: '' }, 1))
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -263,6 +298,82 @@ export default function DashboardTabs({
                 </div>
             )}
 
+          <div id="my-games-filters" className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+            <p className="mb-3 text-sm font-bold text-gray-700">{copy.filterMyGames}</p>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex min-w-44 flex-1 flex-col gap-1 text-xs font-semibold text-gray-500">
+                {copy.targetLanguage}
+                <select
+                  id="my-language-filter"
+                  value={selectedMyLanguage}
+                  onChange={(event) => setSelectedMyLanguage(event.target.value)}
+                  className="rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-normal text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                >
+                  <option value="">{copy.allLearningLanguages}</option>
+                  {LEARNING_LANGUAGES.map((learningLanguage) => (
+                    <option key={learningLanguage} value={learningLanguage}>{getLearningLanguageLabel(learningLanguage, locale)}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex min-w-44 flex-1 flex-col gap-1 text-xs font-semibold text-gray-500">
+                {copy.gameType}
+                <select
+                  id="my-game-type-filter"
+                  value={selectedMyType}
+                  onChange={(event) => setSelectedMyType(event.target.value)}
+                  className="rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-normal text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                >
+                  <option value="">{copy.allTypes}</option>
+                  {GAME_TYPE_OPTIONS.map((type, index) => (
+                    <option key={type} value={type}>{copy.types[index]}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex min-w-40 flex-1 flex-col gap-1 text-xs font-semibold text-gray-500">
+                {copy.createdFrom}
+                <input
+                  id="my-created-from-filter"
+                  type="date"
+                  value={selectedCreatedFrom}
+                  max={selectedCreatedTo || undefined}
+                  onChange={(event) => setSelectedCreatedFrom(event.target.value)}
+                  className="rounded-xl border border-gray-200 px-3 py-2 text-sm font-normal text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                />
+              </label>
+
+              <label className="flex min-w-40 flex-1 flex-col gap-1 text-xs font-semibold text-gray-500">
+                {copy.createdTo}
+                <input
+                  id="my-created-to-filter"
+                  type="date"
+                  value={selectedCreatedTo}
+                  min={selectedCreatedFrom || undefined}
+                  onChange={(event) => setSelectedCreatedTo(event.target.value)}
+                  className="rounded-xl border border-gray-200 px-3 py-2 text-sm font-normal text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={handleMyGamesFilter}
+                className="rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-700"
+              >
+                {copy.applyFilters}
+              </button>
+              {(my_language || my_game_type || created_from || created_to) && (
+                <button
+                  type="button"
+                  onClick={clearMyGamesFilters}
+                  className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-100"
+                >
+                  {copy.clear}
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* Games grid */}
           {myGames.length > 0 ? (
             <>
@@ -312,6 +423,14 @@ export default function DashboardTabs({
                 </div>
               )}
             </>
+          ) : (my_language || my_game_type || created_from || created_to) ? (
+            <div className="rounded-2xl border border-dashed border-gray-200 bg-white py-16 text-center">
+              <p className="mb-3 text-4xl">🔍</p>
+              <p className="text-gray-500">{copy.noMyGames}</p>
+              <button type="button" onClick={clearMyGamesFilters} className="mt-4 font-semibold text-green-700 hover:underline">
+                {copy.clear}
+              </button>
+            </div>
           ) : (
             <EmptyState locale={locale} />
           )}

@@ -4,13 +4,32 @@ import DashboardTabs from '../../components/DashboardTabs'
 import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import { getAppLocale } from '@/lib/site-language'
 import type { PracticeSessionSummary } from '@/components/PracticeSessionsPanel'
+import { isLearningLanguage } from '@/lib/learning-languages'
 
 const PAGE_SIZE = 12
+const GAME_TYPES = ['word_scramble', 'matching_cards', 'quiz', 'fill_blank'] as const
+
+function isDateInput(value: string | undefined): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00.000Z`))
+}
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ lang?: string; tab?: string; sort?: string; q?: string; language?: string; game_type?: string; target_age?: string; page?: string }>
+  searchParams: Promise<{
+    lang?: string
+    tab?: string
+    sort?: string
+    q?: string
+    language?: string
+    game_type?: string
+    target_age?: string
+    my_language?: string
+    my_game_type?: string
+    created_from?: string
+    created_to?: string
+    page?: string
+  }>
 }) {
   const params = await searchParams
   const locale = getAppLocale(params.lang)
@@ -22,6 +41,10 @@ export default async function DashboardPage({
   const q = params.q ?? ''
   const language = params.language ?? ''
   const game_type = params.game_type ?? ''
+  const my_language = isLearningLanguage(params.my_language) ? params.my_language : ''
+  const my_game_type = GAME_TYPES.includes(params.my_game_type as (typeof GAME_TYPES)[number]) ? params.my_game_type! : ''
+  const created_from = isDateInput(params.created_from) ? params.created_from : ''
+  const created_to = isDateInput(params.created_to) ? params.created_to : ''
   const requestedAge = Number(params.target_age ?? '')
   const target_age = Number.isInteger(requestedAge) && requestedAge >= MIN_RECOMMENDED_AGE && requestedAge <= MAX_RECOMMENDED_AGE
     ? String(requestedAge)
@@ -38,6 +61,17 @@ export default async function DashboardPage({
     .from('games')
     .select('*', { count: 'exact' })
     .eq('user_id', user!.id)
+
+  if (my_language === 'English') {
+    // Games created before learning-language support are displayed as English
+    // throughout the dashboard, so include them in the English filter as well.
+    myGamesQuery = myGamesQuery.or('learning_language.eq.English,learning_language.is.null')
+  } else if (my_language) {
+    myGamesQuery = myGamesQuery.eq('learning_language', my_language)
+  }
+  if (my_game_type) myGamesQuery = myGamesQuery.eq('game_type', my_game_type)
+  if (created_from) myGamesQuery = myGamesQuery.gte('created_at', `${created_from}T00:00:00.000Z`)
+  if (created_to) myGamesQuery = myGamesQuery.lte('created_at', `${created_to}T23:59:59.999Z`)
 
   switch (sort) {
     case 'oldest':
@@ -121,6 +155,10 @@ export default async function DashboardPage({
         language={language}
         game_type={game_type}
         target_age={target_age}
+        my_language={my_language}
+        my_game_type={my_game_type}
+        created_from={created_from}
+        created_to={created_to}
         myGames={myGames || []}
         publicGames={publicGames || []}
         practiceSessions={practiceSessions}
