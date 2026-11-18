@@ -29,16 +29,23 @@ export default async function SampleGamePage({
   }
 
   if (game.gameType === 'matching_cards') {
-    return <MatchingCardsGame payload={game.payload} {...sharedProps} />
+    return <DemoGameFrame><MatchingCardsGame payload={game.payload} {...sharedProps} /></DemoGameFrame>
   }
 
   if (game.gameType === 'quiz') {
-    return <QuizGame payload={game.payload} {...sharedProps} />
+    return <DemoGameFrame><QuizGame payload={game.payload} {...sharedProps} /></DemoGameFrame>
   }
 
   if (game.gameType === 'fill_blank') {
-    return <FillBlankGame payload={game.payload} {...sharedProps} />
+    return <DemoGameFrame><FillBlankGame payload={game.payload} {...sharedProps} /></DemoGameFrame>
   }
 
-  return <WordScrambleGame payload={game.payload} {...sharedProps} />
+  return <DemoGameFrame><WordScrambleGame payload={game.payload} {...sharedProps} /></DemoGameFrame>
+}
+
+function DemoGameFrame({ children }: { children: React.ReactNode }) {
+  // The root body is a flex column, so this full-width block prevents demo game screens with auto margins from shrinking to their changing contents.
+  return (
+    <main className="w-full">{children}</main>
+  )
 }
