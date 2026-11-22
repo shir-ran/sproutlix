@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import CopyLinkButton from './CopyLinkButton'
@@ -11,7 +11,6 @@ import PracticeSessionBuilder from './PracticeSessionBuilder'
 import PracticeSessionsPanel, { type PracticeSessionSummary } from './PracticeSessionsPanel'
 import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import type { AppLocale } from '@/lib/site-language'
-import { MAX_PRACTICE_SESSION_GAMES } from '@/lib/practice-sessions'
 import { DEFAULT_LEARNING_LANGUAGE, getLearningLanguageLabel, isLearningLanguage, LEARNING_LANGUAGES } from '@/lib/learning-languages'
 
 interface Game {
@@ -74,7 +73,8 @@ const COPY = {
     play: 'Play', emptyTitle: 'No games yet', emptyText: 'Create your first language practice game', createFirst: 'Create First Game',
     completedRecently: 'Played through to the end recently 🎉', createNext: 'New list, same setup',
     selectForPractice: 'Add to practice session', selected: (count: number) => `${count} selected`,
-    createPractice: 'Create practice session', selectMore: 'Select 2–10 games', clearSelection: 'Clear',
+    createPractice: 'Create practice session', selectMore: 'Select at least one game', clearSelection: 'Clear',
+    selectAllShown: 'Select all games shown',
     filterMyGames: 'Filter my games', applyFilters: 'Apply filters', noMyGames: 'No games match these filters',
     targetLanguage: 'Target language', gameType: 'Game type', allLearningLanguages: 'All target languages', createdFrom: 'Created from', createdTo: 'Created through',
   },
@@ -90,7 +90,8 @@ const COPY = {
     emptyTitle: 'עדיין אין משחקים', emptyText: 'צרו את משחק תרגול השפה הראשון שלכם', createFirst: 'יצירת משחק ראשון',
     completedRecently: 'המשחק הושלם לאחרונה 🎉', createNext: 'רשימה חדשה, אותן הגדרות',
     selectForPractice: 'הוספה לתרגול להיום', selected: (count: number) => `${count} נבחרו`,
-    createPractice: 'יצירת תרגול להיום', selectMore: 'יש לבחור 2–10 משחקים', clearSelection: 'ניקוי',
+    createPractice: 'יצירת תרגול להיום', selectMore: 'יש לבחור לפחות משחק אחד', clearSelection: 'ניקוי',
+    selectAllShown: 'בחירת כל המשחקים המוצגים',
     filterMyGames: 'סינון המשחקים שלי', applyFilters: 'הפעלת מסננים', noMyGames: 'לא נמצאו משחקים שמתאימים למסננים',
     targetLanguage: 'שפת לימוד', gameType: 'סוג משחק', allLearningLanguages: 'כל שפות הלימוד', createdFrom: 'נוצר מתאריך', createdTo: 'נוצר עד תאריך',
   },
@@ -115,15 +116,30 @@ export default function DashboardTabs({
   const [selectedCreatedTo, setSelectedCreatedTo] = useState(created_to)
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
   const [showPracticeBuilder, setShowPracticeBuilder] = useState(false)
+  const selectAllRef = useRef<HTMLInputElement>(null)
   const currentPage = Number(page) || 1
   const selectedGames = myGames.filter((game) => selectedGameIds.includes(game.id))
+  const allShownSelected = myGames.length > 0 && selectedGames.length === myGames.length
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = selectedGames.length > 0 && !allShownSelected
+    }
+  }, [allShownSelected, selectedGames.length])
 
   function togglePracticeGame(gameId: string) {
     setSelectedGameIds((current) => {
       if (current.includes(gameId)) return current.filter((id) => id !== gameId)
-      if (current.length >= MAX_PRACTICE_SESSION_GAMES) return current
       return [...current, gameId]
     })
+  }
+
+  function toggleAllShownGames() {
+    const shownIds = new Set(myGames.map((game) => game.id))
+    setSelectedGameIds((current) => allShownSelected
+      ? current.filter((id) => !shownIds.has(id))
+      : [...new Set([...current, ...shownIds])]
+    )
   }
 
   function buildUrl(overrides: Record<string, string>, nextPage = 1) {
@@ -383,8 +399,18 @@ export default function DashboardTabs({
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3">
                 <div>
+                  <label className="mb-1 flex cursor-pointer items-center gap-2 text-sm font-bold text-blue-900">
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      checked={allShownSelected}
+                      onChange={toggleAllShownGames}
+                      className="h-4 w-4 accent-blue-600"
+                    />
+                    {copy.selectAllShown}
+                  </label>
                   <p className="text-sm font-black text-blue-900">{copy.selected(selectedGames.length)}</p>
-                  {selectedGames.length < 2 && <p className="mt-0.5 text-xs text-blue-700">{copy.selectMore}</p>}
+                  {selectedGames.length < 1 && <p className="mt-0.5 text-xs text-blue-700">{copy.selectMore}</p>}
                 </div>
                 <div className="flex items-center gap-2">
                   {selectedGames.length > 0 && (
@@ -394,7 +420,7 @@ export default function DashboardTabs({
                   )}
                   <button
                     type="button"
-                    disabled={selectedGames.length < 2}
+                    disabled={selectedGames.length < 1}
                     onClick={() => setShowPracticeBuilder(true)}
                     className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
                   >
@@ -410,7 +436,6 @@ export default function DashboardTabs({
                     showControls
                     locale={locale}
                     selectedForPractice={selectedGameIds.includes(game.id)}
-                    practiceSelectionDisabled={selectedGameIds.length >= MAX_PRACTICE_SESSION_GAMES && !selectedGameIds.includes(game.id)}
                     onTogglePractice={() => togglePracticeGame(game.id)}
                   />
                 ))}
@@ -590,14 +615,12 @@ function GameCard({
   showControls,
   locale,
   selectedForPractice = false,
-  practiceSelectionDisabled = false,
   onTogglePractice,
 }: {
   game: Game
   showControls: boolean
   locale: AppLocale
   selectedForPractice?: boolean
-  practiceSelectionDisabled?: boolean
   onTogglePractice?: () => void
 }) {
   const copy = COPY[locale]
@@ -617,9 +640,8 @@ function GameCard({
           <input
             type="checkbox"
             checked={selectedForPractice}
-            disabled={practiceSelectionDisabled}
             onChange={onTogglePractice}
-            className="h-4 w-4 accent-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-4 w-4 accent-blue-600"
           />
           {copy.selectForPractice}
         </label>

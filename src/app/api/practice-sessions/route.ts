@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import {
-  MAX_PRACTICE_SESSION_GAMES,
   MIN_PRACTICE_SESSION_GAMES,
   PRACTICE_SESSION_EXPIRY_DAYS,
 } from '@/lib/practice-sessions'
@@ -43,12 +42,11 @@ export async function POST(request: Request) {
 
   if (
     gameIds.length < MIN_PRACTICE_SESSION_GAMES
-    || gameIds.length > MAX_PRACTICE_SESSION_GAMES
     || new Set(gameIds).size !== gameIds.length
     || gameIds.some((id) => !UUID_PATTERN.test(id))
   ) {
     console.error('Invalid game IDs for practice session', { userId: user.id, gameIds })
-    return NextResponse.json({ error: `Choose ${MIN_PRACTICE_SESSION_GAMES}–${MAX_PRACTICE_SESSION_GAMES} different games` }, { status: 400 })
+    return NextResponse.json({ error: 'Choose at least one game, without duplicates' }, { status: 400 })
   }
 
   if (!PRACTICE_SESSION_EXPIRY_DAYS.includes(expiresInDays as (typeof PRACTICE_SESSION_EXPIRY_DAYS)[number])) {

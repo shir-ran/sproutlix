@@ -23,7 +23,7 @@ interface Props {
 const COPY = {
   en: {
     emptyTitle: 'No practice sessions yet',
-    emptyText: 'Select 2–10 games under My Games and create one shareable mission board.',
+    emptyText: 'Select one or more games under My Games and create one shareable mission board.',
     goToGames: 'Choose games',
     games: (count: number) => `${count} game${count === 1 ? '' : 's'}`,
     created: 'Created',
@@ -43,7 +43,7 @@ const COPY = {
   },
   he: {
     emptyTitle: 'עדיין לא נוצרו תרגולים',
-    emptyText: 'בחרו 2–10 משחקים תחת „המשחקים שלי” וצרו מהם לוח משימות לשיתוף.',
+    emptyText: 'בחרו משחק אחד או יותר תחת „המשחקים שלי” וצרו מהם לוח משימות לשיתוף.',
     goToGames: 'בחירת משחקים',
     games: (count: number) => `${count} משחקים`,
     created: 'נוצר',

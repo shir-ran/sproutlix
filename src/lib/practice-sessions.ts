@@ -1,5 +1,4 @@
-export const MIN_PRACTICE_SESSION_GAMES = 2
-export const MAX_PRACTICE_SESSION_GAMES = 10
+export const MIN_PRACTICE_SESSION_GAMES = 1
 export const PRACTICE_SESSION_EXPIRY_DAYS = [1, 7, 30] as const
 
 export interface PracticeSessionGame {

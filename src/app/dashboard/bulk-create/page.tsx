@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import BulkWordReview from '@/components/BulkWordReview';
+import PracticeSessionBuilder from '@/components/PracticeSessionBuilder';
 import { getAppLocale } from '@/lib/site-language';
 import { DEFAULT_LEARNING_LANGUAGE, getLearningLanguageLabel, LEARNING_LANGUAGES, type LearningLanguage } from '@/lib/learning-languages';
 import {
@@ -61,6 +62,7 @@ export default function BulkCreatePage() {
   const [createdGames, setCreatedGames] = useState<CreatedGame[]>([]);
   const [failures, setFailures] = useState<FailedGame[]>([]);
   const [allLinksCopied, setAllLinksCopied] = useState(false);
+  const [showPracticeBuilder, setShowPracticeBuilder] = useState(false);
 
   // ── Derived ──────────────────────────────────────────────────────────────
   const finalWords = words.filter(w => !removedWords.has(w));
@@ -518,6 +520,16 @@ export default function BulkCreatePage() {
             </div>
           )}
 
+          {createdGames.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowPracticeBuilder(true)}
+              className="w-full rounded-xl bg-blue-600 py-3 font-semibold text-white transition-colors hover:bg-blue-700"
+            >
+              {t('🎯 Create one practice session from all games', '🎯 יצירת תרגול אחד מכל המשחקים')}
+            </button>
+          )}
+
           {/* Copy all */}
           <button
             onClick={copyAllLinks}
@@ -568,6 +580,7 @@ export default function BulkCreatePage() {
                 setTitlePrefix('');
                 setGameTypes(DEFAULT_BULK_GAME_TYPES);
                 setListGameCount(1);
+                setShowPracticeBuilder(false);
                 setError('');
               }}
               className="flex-1 border border-gray-300 text-gray-600 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors"
@@ -576,6 +589,13 @@ export default function BulkCreatePage() {
             </button>
           </div>
         </div>
+      )}
+      {showPracticeBuilder && (
+        <PracticeSessionBuilder
+          games={createdGames.map(({ id, title }) => ({ id, title }))}
+          locale={locale}
+          onClose={() => setShowPracticeBuilder(false)}
+        />
       )}
     </div>
   );

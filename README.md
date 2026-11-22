@@ -42,13 +42,18 @@ prompt. Completion sessions contain only a random per-tab UUID—no child
 identity, answers, or game content.
 
 `20261006000000_add_practice_sessions.sql` adds temporary, ordered practice
-sessions that group 2–10 existing games behind one expiring share link. The
+sessions that group existing games behind one expiring share link. The
 database stores only the parent-owned session manifest. A child's completion
 progress stays in that child's browser and is not written to the database.
 
 `20261011000000_add_practice_session_revocation.sql` adds the parent dashboard
 listing and secure link revocation. The listing reports only session metadata,
 game count, and expiration status; it does not report child progress.
+
+`20261120000000_remove_practice_session_game_limit.sql` removes the former
+practice-session game cap and allows a session to contain one or more games.
+It also widens the ordering column so a complete bulk-created batch can be
+kept in its original order.
 
 First, run the development server:
 

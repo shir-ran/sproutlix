@@ -7,11 +7,11 @@ import { absoluteUrl } from '@/lib/site-url'
 const PAGE_METADATA = {
   en: {
     title: 'Practice sessions for kids | Sproutlix',
-    description: 'Combine 2–10 Sproutlix games into one child-friendly practice session, then share the whole mission board with one link.',
+    description: 'Combine one or more Sproutlix games into one child-friendly practice session, then share the whole mission board with one link.',
   },
   he: {
     title: 'תרגולים לילדים | Sproutlix',
-    description: 'מחברים 2–10 משחקי Sproutlix לתרגול אחד ידידותי לילדים ומשתפים את כל לוח המשימות בקישור אחד.',
+    description: 'מחברים משחק Sproutlix אחד או יותר לתרגול ידידותי לילדים ומשתפים את כל לוח המשימות בקישור אחד.',
   },
 } as const
 
@@ -20,7 +20,7 @@ const COPY = {
     home: 'Sproutlix home',
     eyebrow: 'New: practice sessions',
     title: 'Turn several games into one practice mission board',
-    intro: 'Choose 2–10 games you already created, arrange them in one session, and send your child a single link. They can choose the next mission and see what they have completed—without creating an account.',
+    intro: 'Choose one or more games you already created, arrange them in one session, and send your child a single link. They can choose the next mission and see what they have completed—without creating an account.',
     create: 'Create a practice session',
     guide: 'See the instructions',
     benefits: [
@@ -44,7 +44,7 @@ const COPY = {
     howEyebrow: 'Step by step',
     howTitle: 'How to create and share a session',
     steps: [
-      ['Choose games', 'Sign in, open My Games, and select “Add to practice session” on 2–10 games.'],
+      ['Choose games', 'Sign in, open My Games, and select “Add to practice session” on every game you want to include.'],
       ['Build the session', 'Select “Create practice session,” give it a name, and arrange the games in the order you want them displayed.'],
       ['Choose an expiry', 'Keep the link active for 24 hours, 7 days or 30 days. You can also disable it earlier.'],
       ['Share one link', 'Copy or share the session link. Your child opens it and chooses which mission to play next.'],
@@ -64,7 +64,7 @@ const COPY = {
     home: 'לעמוד הבית של Sproutlix',
     eyebrow: 'חדש: תרגולים',
     title: 'מחברים כמה משחקים ללוח משימות אחד',
-    intro: 'בוחרים 2–10 משחקים שכבר יצרתם, מסדרים אותם בתרגול אחד ושולחים לילד קישור יחיד. הילד יכול לבחור את המשימה הבאה ולראות מה כבר הושלם—ללא יצירת חשבון.',
+    intro: 'בוחרים משחק אחד או יותר שכבר יצרתם, מסדרים אותם בתרגול אחד ושולחים לילד קישור יחיד. הילד יכול לבחור את המשימה הבאה ולראות מה כבר הושלם—ללא יצירת חשבון.',
     create: 'יצירת תרגול',
     guide: 'להוראות השימוש',
     benefits: [
@@ -88,7 +88,7 @@ const COPY = {
     howEyebrow: 'שלב אחר שלב',
     howTitle: 'איך יוצרים ומשתפים תרגול',
     steps: [
-      ['בוחרים משחקים', 'מתחברים, פותחים את ״המשחקים שלי״ ומסמנים ״הוספה לתרגול״ ב-2–10 משחקים.'],
+      ['בוחרים משחקים', 'מתחברים, פותחים את ״המשחקים שלי״ ומסמנים ״הוספה לתרגול״ בכל משחק שרוצים לכלול.'],
       ['בונים את התרגול', 'לוחצים על ״יצירת תרגול״, נותנים לו שם ומסדרים את המשחקים לפי סדר התצוגה הרצוי.'],
       ['בוחרים תוקף', 'משאירים את הקישור פעיל ל-24 שעות, 7 ימים או 30 ימים. אפשר גם להשבית אותו מוקדם יותר.'],
       ['משתפים קישור אחד', 'מעתיקים או משתפים את הקישור לתרגול. הילד פותח אותו ובוחר איזו משימה לשחק עכשיו.'],
