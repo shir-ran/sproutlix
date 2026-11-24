@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import CelebrationGif from '@/components/CelebrationGif'
 import ParentHandoff from '@/components/ParentHandoff'
@@ -8,6 +8,7 @@ import type { AppLocale } from '@/lib/site-language'
 import type { PracticeNavigation } from '@/lib/practice-sessions'
 import { markPracticeGameComplete } from '@/lib/practice-progress'
 import SpeechToggleButton from '@/components/SpeechToggleButton'
+import { playCompletionTune } from '@/lib/completion-tune'
 
 interface FinishedScreenProps {
   finishedMessage?: string
@@ -26,9 +27,18 @@ export default function FinishedScreen({
   parentHandoffPath,
   practiceNavigation,
 }: FinishedScreenProps) {
+  const tunePlayed = useRef(false)
   const practiceCopy = locale === 'he'
     ? { list: 'חזרה ללוח המשימות', done: 'המשימה הושלמה!', replay: 'לשחק במשחק הזה שוב' }
     : { list: 'Back to mission board', done: 'Mission complete!', replay: 'Play this game again' }
+
+  useEffect(() => {
+    // React development mode may run effects more than once. Keep the chime
+    // to one play for each time the finish screen is reached.
+    if (tunePlayed.current) return
+    tunePlayed.current = true
+    playCompletionTune()
+  }, [])
 
   useEffect(() => {
     if (!gameId) return
