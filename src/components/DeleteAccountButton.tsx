@@ -86,7 +86,7 @@ export default function DeleteAccountButton({ locale }: { locale: AppLocale }) {
       <button
         type="button"
         onClick={openDialog}
-        className="text-sm text-red-600 transition-colors hover:text-red-800 hover:underline"
+        className="rounded-xl border border-red-300 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100"
       >
         {copy.button}
       </button>

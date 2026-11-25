@@ -7,6 +7,9 @@ import CopyLinkButton from './CopyLinkButton'
 import DeleteGameButton from './DeleteGameButton'
 import TogglePublicButton from './TogglePublicButton'
 import EditGameButton from './EditGameButton';
+import DashboardNavigation from './DashboardNavigation'
+import SwitchTemplateButton from './SwitchTemplateButton'
+import { getCompatibleTemplates, getVocabularyPairs } from '@/lib/game-templates'
 import PracticeSessionBuilder from './PracticeSessionBuilder'
 import PracticeSessionsPanel, { type PracticeSessionSummary } from './PracticeSessionsPanel'
 import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
@@ -18,6 +21,7 @@ interface Game {
   title: string
   subject: string
   game_type: string
+  payload: unknown
   learning_language: string | null
   translation_language: string
   is_public: boolean
@@ -61,7 +65,7 @@ const GAME_TYPE_OPTIONS = ['word_scramble', 'matching_cards', 'quiz', 'fill_blan
 
 const COPY = {
   en: {
-    myGames: 'My Games', publicGames: 'Public Games', practiceSessions: 'Practice Sessions', limit: 'You have used your initial game quota',
+    limit: 'You have used your initial game quota',
     remaining: (count: number) => `${count} game credit${count !== 1 ? 's' : ''} remaining`,
     used: (count: number) => `${count}/${INITIAL_GAME_QUOTA} game credits used`, quotaTitle: 'Need more games during the beta?',
     quotaText: `You have used all ${INITIAL_GAME_QUOTA} game credits. Write me a feedback about your experience and I will award you more credits.`, quotaAction: 'Request more beta games',
@@ -79,7 +83,7 @@ const COPY = {
     targetLanguage: 'Target language', gameType: 'Game type', allLearningLanguages: 'All target languages', createdFrom: 'Created from', createdTo: 'Created through',
   },
   he: {
-    myGames: 'המשחקים שלי', publicGames: 'משחקים ציבוריים', practiceSessions: 'תרגולים שיצרתי', limit: 'ניצלתם את מכסת המשחקים הראשונית',
+    limit: 'ניצלתם את מכסת המשחקים הראשונית',
     remaining: (count: number) => `נותרו ${count} קרדיטים למשחקים`, used: (count: number) => `${count}/${INITIAL_GAME_QUOTA} קרדיטים נוצלו`,
     quotaTitle: 'צריכים משחקים נוספים בתקופת הבטא?', quotaText: `ניצלתם את כל ${INITIAL_GAME_QUOTA} הקרדיטים. כתבו לי משוב קצר על ההתנסות שלכם עם האתר והמשחקים ואעניק לכם עוד קרדיטים.`,
     quotaAction: 'בקשת משחקי בטא נוספים', sortBy: 'מיון:', sorts: ['החדשים ביותר', 'הישנים ביותר', 'כותרת א׳–ת׳', 'כותרת ת׳–א׳'],
@@ -194,46 +198,15 @@ export default function DashboardTabs({
   return (
     <div className="w-full space-y-5">
 
-      {/* ── Tab switcher ── */}
-      {/* These controls change the URL, so real links preserve navigation semantics, browser history, and open-in-new-tab behavior. */}
-      <nav id="tab-switcher" aria-label={locale === 'he' ? 'חלקי הדשבורד' : 'Dashboard sections'} className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-gray-100 p-1">
-        <Link
-          id="tab-my-games"
-          href={buildUrl({ tab: 'my' }, 1)}
-          aria-current={tab === 'my' ? 'page' : undefined}
-          className={`shrink-0 px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-            tab === 'my'
-              ? 'bg-white text-green-700 shadow-sm'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          {copy.myGames}
-        </Link>
-        <Link
-          id="tab-practice-sessions"
-          href={buildUrl({ tab: 'practice' }, 1)}
-          aria-current={tab === 'practice' ? 'page' : undefined}
-          className={`shrink-0 px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-            tab === 'practice'
-              ? 'bg-white text-blue-700 shadow-sm'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          {copy.practiceSessions}
-        </Link>
-        <Link
-          id="tab-public-games"
-          href={buildUrl({ tab: 'public' }, 1)}
-          aria-current={tab === 'public' ? 'page' : undefined}
-          className={`shrink-0 px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-            tab === 'public'
-              ? 'bg-white text-green-700 shadow-sm'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          {copy.publicGames}
-        </Link>
-      </nav>
+      <DashboardNavigation
+        tab={tab}
+        locale={locale}
+        gameLinks={{
+          my: buildUrl({ tab: 'my' }),
+          practice: buildUrl({ tab: 'practice' }),
+          public: buildUrl({ tab: 'public' }),
+        }}
+      />
 
       {/* ── MY GAMES TAB ── */}
       {tab === 'my' && (
@@ -630,6 +603,7 @@ function GameCard({
   const languageLabel = languageIndex >= 0 ? copy.languages[languageIndex] : game.translation_language
   const learningLanguage = isLearningLanguage(game.learning_language) ? game.learning_language : DEFAULT_LEARNING_LANGUAGE
   const learningLanguageLabel = getLearningLanguageLabel(learningLanguage, locale)
+  const templates = showControls ? getCompatibleTemplates(game.game_type, getVocabularyPairs(game.game_type, game.payload)) : []
 
   return (
     <div
@@ -702,6 +676,7 @@ function GameCard({
         {showControls && (
           <>
             <EditGameButton gameId={game.id} locale={locale} />
+            {templates.length > 0 && <SwitchTemplateButton gameId={game.id} title={game.title} templates={templates} locale={locale} />}
             <TogglePublicButton gameId={game.id} isPublic={game.is_public} targetAge={game.target_age} locale={locale} />
             <DeleteGameButton gameId={game.id} locale={locale} />
           </>

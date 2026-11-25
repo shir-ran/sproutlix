@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import DashboardTabs from '../../components/DashboardTabs'
+import AccountDetails from '@/components/AccountDetails'
 import { INITIAL_GAME_QUOTA, MAX_RECOMMENDED_AGE, MIN_RECOMMENDED_AGE } from '@/lib/constants'
 import { getAppLocale } from '@/lib/site-language'
 import type { PracticeSessionSummary } from '@/components/PracticeSessionsPanel'
@@ -55,12 +57,17 @@ export default async function DashboardPage({
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect(`/login?lang=${locale}`)
+
+  if (tab === 'account') {
+    return <AccountDetails user={user} supabase={supabase} locale={locale} />
+  }
 
   // ── My Games query ──
   let myGamesQuery = supabase
     .from('games')
     .select('*', { count: 'exact' })
-    .eq('user_id', user!.id)
+    .eq('user_id', user.id)
 
   if (my_language === 'English') {
     // Games created before learning-language support are displayed as English
@@ -94,7 +101,7 @@ export default async function DashboardPage({
   const { data: profile } = await supabase
     .from('profiles')
     .select('game_credits_remaining')
-    .eq('id', user!.id)
+    .eq('id', user.id)
     .single()
 
   const gamesRemaining = profile?.game_credits_remaining ?? INITIAL_GAME_QUOTA

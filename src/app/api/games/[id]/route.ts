@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { GAME_TYPES, type GameType, validateGamePayload } from '@/lib/game-validation';
+import { buildTemplatePayload, getCompatibleTemplates, getVocabularyPairs } from '@/lib/game-templates';
+import { DEFAULT_LEARNING_LANGUAGE, isLearningLanguage } from '@/lib/learning-languages';
 
 const isText = (value: unknown, required = false): value is string =>
   typeof value === 'string' && value.length <= 8_000 && (!required || value.trim().length > 0);
@@ -42,6 +44,58 @@ export async function GET(
     quizMode: payload.quiz_mode === 'grammar' ? 'grammar' : 'vocabulary',
     questionCount: itemCount,
   });
+}
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') {
+    return NextResponse.json({ error: 'Expected JSON' }, { status: 415 });
+  }
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const body = await request.json().catch(() => null);
+  const title = typeof body?.title === 'string' ? body.title.trim() : '';
+  if (!title || title.length > 200) return NextResponse.json({ error: 'Invalid game title' }, { status: 400 });
+
+  const { id } = await params;
+  const { data: game, error: sourceError } = await supabase
+    .from('games')
+    .select('game_type, subject, payload, learning_language, translation_language, wrong_message, finished_message')
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (sourceError) return NextResponse.json({ error: 'Failed to load game' }, { status: 500 });
+  if (!game) return NextResponse.json({ error: 'Game not found' }, { status: 404 });
+
+  const pairs = getVocabularyPairs(game.game_type, game.payload);
+  const template = getCompatibleTemplates(game.game_type, pairs).find(type => type === body.gameType);
+  if (!template) return NextResponse.json({ error: 'incompatible_template' }, { status: 400 });
+
+  const subject = game.subject?.trim() || title;
+  const payload = validateGamePayload(buildTemplatePayload(template, subject, pairs), template);
+  if (!payload.success) return NextResponse.json({ error: 'incompatible_template' }, { status: 400 });
+
+  const { data: created, error } = await supabase.rpc('create_game_with_credit', {
+    p_title: title,
+    p_subject: subject,
+    p_learning_language: isLearningLanguage(game.learning_language) ? game.learning_language : DEFAULT_LEARNING_LANGUAGE,
+    p_translation_language: game.translation_language,
+    p_game_type: template,
+    p_payload: payload.data,
+    p_instructions: null,
+    p_wrong_message: game.wrong_message,
+    p_finished_message: game.finished_message,
+    p_is_public: false,
+  });
+  if (error?.message.includes('insufficient_game_credits')) {
+    return NextResponse.json({ error: 'insufficient_game_credits' }, { status: 403 });
+  }
+  if (error || !created?.game_id) return NextResponse.json({ error: 'Failed to create game' }, { status: 500 });
+  return NextResponse.json({ gameId: created.game_id }, { status: 201 });
 }
 
 export async function PATCH(

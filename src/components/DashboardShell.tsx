@@ -4,7 +4,6 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import LocaleToggle from '@/components/LocaleToggle'
 import SignOutButton from '@/components/SignOutButton'
-import DeleteAccountButton from '@/components/DeleteAccountButton'
 import { getAppLocale, getDirection } from '@/lib/site-language'
 
 export default function DashboardShell({ children, email }: { children: React.ReactNode; email?: string }) {
@@ -34,7 +33,6 @@ export default function DashboardShell({ children, email }: { children: React.Re
             <LocaleToggle locale={locale} englishHref={englishHref} hebrewHref={hebrewHref} />
             <span dir="ltr" className="max-w-40 truncate text-sm text-gray-500">{email}</span>
             <SignOutButton locale={locale} label={copy.signOut} />
-            <DeleteAccountButton locale={locale} />
           </div>
         </div>
       </nav>

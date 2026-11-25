@@ -76,6 +76,16 @@ domain. Until then, Sproutlix automatically uses Vercel's stable production
 URL for canonical links, social previews, `robots.txt`, structured data, and
 `sitemap.xml`. Local development falls back to `http://localhost:3000`.
 
+### WhatsApp support
+
+Set `WHATSAPP_SUPPORT_NUMBER` in the ignored root `.env.local` for local
+development or in your hosting project's environment variables for deployment.
+Use the full international phone number with its country code, digits only
+and without the local dialing prefix. Restart the dev server or redeploy after
+setting it. The About page shows a WhatsApp support button when the variable
+is set to a valid number format. The support number is visible in the public
+WhatsApp link.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
