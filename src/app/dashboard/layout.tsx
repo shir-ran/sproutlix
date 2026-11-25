@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import DashboardShell from '@/components/DashboardShell'
+import { getWhatsAppSupportHref } from '@/lib/whatsapp-support'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default async function DashboardLayout({
 
   return (
     <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
-      <DashboardShell email={user.email}>{children}</DashboardShell>
+      <DashboardShell email={user.email} whatsappHref={getWhatsAppSupportHref()}>{children}</DashboardShell>
     </Suspense>
   )
 }

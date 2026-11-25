@@ -4,9 +4,14 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import LocaleToggle from '@/components/LocaleToggle'
 import SignOutButton from '@/components/SignOutButton'
+import WhatsAppSupportLink from '@/components/WhatsAppSupportLink'
 import { getAppLocale, getDirection } from '@/lib/site-language'
 
-export default function DashboardShell({ children, email }: { children: React.ReactNode; email?: string }) {
+export default function DashboardShell({ children, email, whatsappHref }: {
+  children: React.ReactNode
+  email?: string
+  whatsappHref?: string
+}) {
   const searchParams = useSearchParams()
   const locale = getAppLocale(searchParams.get('lang') ?? undefined)
   const params = new URLSearchParams(searchParams.toString())
@@ -30,6 +35,8 @@ export default function DashboardShell({ children, email }: { children: React.Re
             <Link href={`/about?lang=${locale}`} className="text-sm font-medium text-gray-600 hover:text-green-700 hover:underline">
               {copy.about}
             </Link>
+            <WhatsAppSupportLink href={whatsappHref} locale={locale}
+              className="text-sm font-semibold text-green-700 hover:text-green-800 hover:underline" />
             <LocaleToggle locale={locale} englishHref={englishHref} hebrewHref={hebrewHref} />
             <span dir="ltr" className="max-w-40 truncate text-sm text-gray-500">{email}</span>
             <SignOutButton locale={locale} label={copy.signOut} />

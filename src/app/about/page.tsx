@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import WhatsAppSupportLink from '@/components/WhatsAppSupportLink'
+import { getWhatsAppSupportHref } from '@/lib/whatsapp-support'
 import { getAppLocale, getDirection, getLocale, type Locale } from '@/lib/site-language'
 
 export const metadata: Metadata = { title: 'About', description: 'The story behind Sproutlix — personal English, French, Spanish and Korean games with built-in pronunciation.' }
@@ -15,19 +17,11 @@ const content: Record<Locale, Copy> = {
   ar: { eyebrow: 'ألعاب صغيرة، تعلّم كبير', title: 'عن Sproutlix', why: 'لماذا أنشأت Sproutlix؟', paragraphs: ['أنشأت Sproutlix عندما أردت إعداد ألعاب لابني للتدرّب على مفردات الإنجليزية قبل الإملاء، ألعاب تساعده على التعلّم باستقلالية وبوتيرته الخاصة.', 'وجدت مواقع ممتازة مثل Wordwall، لكنها موجّهة أساسًا للمعلمين وقد تكون مكلفة. توجد مواقع مجانية مفيدة أيضًا، لكنها غالبًا تتطلب وقتًا طويلًا وتحضيرًا لكل لعبة صغيرة.', 'لذلك أنشأت Sproutlix: مكانًا بسيطًا للأهل، تتحول فيه قائمة الكلمات إلى لعبة بالذكاء الاصطناعي في أقل من دقيقة. يمكن للأطفال الآن تعلّم الإنجليزية أو الفرنسية أو الكورية وسماع نطق كلمات التعلّم أثناء اللعب.'], values: [['⏱️', 'سريع وبسيط', 'وقت أقل في النماذج ووقت أكثر للتدريب الحقيقي.'], ['🧩', 'شخصي لكل طفل', 'ألعاب تناسب قائمة الكلمات ولغة التعلّم وأسلوب التدريب الذي تفضلونه.'], ['🤝', 'صُمّم للأهل', 'أنشئوا مرة واحدة، شاركوا بسهولة، وامنحوا الأطفال الاستقلالية.']], meet: 'سعيدة بلقائكم', role: 'مؤسسة Sproutlix', languageRequest: 'هل ترغبون في أن يدعم Sproutlix لغة تعلّم أخرى؟ راسلوني وأخبروني باللغة التي تحتاجون إليها.', guide: 'دليل الأهل', signIn: 'تسجيل الدخول', email: 'راسلوني:' },
 }
 
-const whatsappLabel: Record<Locale, string> = {
-  en: 'WhatsApp support',
-  he: 'תמיכה בוואטסאפ',
-  ru: 'Поддержка в WhatsApp',
-  fr: 'Assistance sur WhatsApp',
-  ar: 'الدعم عبر واتساب',
-}
-
 export default async function AboutPage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   const locale = getLocale((await searchParams).lang)
   const appLocale = getAppLocale(locale)
   const copy = content[locale]
-  const whatsappNumber = process.env.WHATSAPP_SUPPORT_NUMBER?.trim()
+  const whatsappHref = getWhatsAppSupportHref()
   return (
     <main lang={locale} dir={getDirection(locale)} className="min-h-screen bg-gradient-to-b from-green-50 to-white px-4 py-8 sm:py-12">
       <article className="mx-auto max-w-3xl space-y-8">
@@ -35,12 +29,10 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
         <section className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8"><h2 className="text-2xl font-bold text-gray-900">{copy.why}</h2><div className="mt-4 space-y-4 leading-8 text-gray-700">{copy.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div></section>
         <section className="grid gap-4 sm:grid-cols-3" aria-label="Sproutlix values">{copy.values.map(([icon, title, text]) => <div key={title} className="rounded-2xl border border-green-100 bg-green-50 p-5"><p className="text-2xl" aria-hidden="true">{icon}</p><h2 className="mt-3 font-bold text-gray-900">{title}</h2><p className="mt-2 text-sm leading-6 text-gray-600">{text}</p></div>)}</section>
         <section className="rounded-3xl border border-gray-100 bg-white p-6 text-center shadow-sm sm:p-8"><h2 className="text-2xl font-bold text-gray-900">{copy.meet}</h2><p className="mt-3 text-lg font-semibold text-green-700">שיר־רן שעשוע <span dir="ltr">(Shir-Ran Sha&apos;ashua)</span></p><p className="mt-2 text-gray-600">{copy.role}</p><p className="mx-auto mt-5 max-w-xl rounded-2xl bg-green-50 px-4 py-3 text-sm leading-6 text-gray-700">{copy.languageRequest}</p><a href="mailto:shir.ran.s@gmail.com?subject=Sproutlix%20language%20request" className="mt-5 inline-block rounded-xl border border-green-600 px-5 py-3 font-semibold text-green-700 transition hover:bg-green-50">{copy.email} shir.ran.s@gmail.com</a>
-          {whatsappNumber && /^[1-9]\d{1,14}$/.test(whatsappNumber) && (
+          {whatsappHref && (
             <div className="mt-3">
-              <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer"
-                className="inline-block rounded-xl bg-green-600 px-5 py-3 font-semibold text-white transition hover:bg-green-700">
-                {whatsappLabel[locale]}
-              </a>
+              <WhatsAppSupportLink href={whatsappHref} locale={locale}
+                className="inline-block rounded-xl bg-green-600 px-5 py-3 font-semibold text-white transition hover:bg-green-700" />
             </div>
           )}
         </section>
