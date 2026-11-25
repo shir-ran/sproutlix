@@ -9,12 +9,12 @@ import { absoluteUrl } from '@/lib/site-url'
 
 const HOME_METADATA = {
   en: {
-    title: 'English, French and Korean games for kids | Sproutlix',
-    description: 'Turn English, French or Korean learning material into personalised games with built-in text-to-speech. Children play without an account.',
+    title: 'English, French, Spanish and Korean games for kids | Sproutlix',
+    description: 'Turn English, French, Spanish or Korean learning material into personalised games with built-in text-to-speech. Children play without an account.',
   },
   he: {
-    title: 'משחקי אנגלית, צרפתית וקוריאנית לילדים | Sproutlix',
-    description: 'הופכים חומר לימוד באנגלית, צרפתית או קוריאנית למשחקים אישיים עם הקראת מילים בקול. הילדים משחקים ללא הרשמה.',
+    title: 'משחקי אנגלית, צרפתית, ספרדית וקוריאנית לילדים | Sproutlix',
+    description: 'הופכים חומר לימוד באנגלית, צרפתית, ספרדית או קוריאנית למשחקים אישיים עם הקראת מילים בקול. הילדים משחקים ללא הרשמה.',
   },
 } as const
 

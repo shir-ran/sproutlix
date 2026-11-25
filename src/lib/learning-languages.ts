@@ -19,6 +19,16 @@ export const LEARNING_LANGUAGE_CONFIG = {
     grammarPlaceholder: 'Paul et moi - nous\nMarie - elle\nTom et Léa - ils',
     fillBlankPlaceholder: 'Le chat est ___ la table. -sur\nNous ___ au parc. -allons\nElle porte une robe ___. -rouge',
   },
+  Spanish: {
+    labels: { en: 'Spanish', he: 'ספרדית' },
+    speechLocale: 'es-ES',
+    exampleWord: 'elefante',
+    exampleSentence: 'Mi hermana siempre ___ ropa rosa.',
+    exampleAnswer: 'lleva',
+    wordListPlaceholder: 'elefante\nleón\ncebra',
+    grammarPlaceholder: 'yo - hablo\ntú - hablas\nellos - hablan',
+    fillBlankPlaceholder: 'El gato está ___ de la mesa. -debajo\nElla ___ a la escuela todos los días. -va\nEl libro está ___ de la mesa. -encima',
+  },
   Korean: {
     labels: { en: 'Korean', he: 'קוריאנית' },
     speechLocale: 'ko-KR',
