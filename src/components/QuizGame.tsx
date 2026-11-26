@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import GameHeader from '@/components/GameHeader'
 import ProgressBar from '@/components/ProgressBar'
-import WrongToast from '@/components/WrongToast'
 import InstructionsScreen from '@/components/InstructionsScreen'
 import FinishedScreen from '@/components/FinishedScreen'
+import { useGrowthPlay } from '@/components/GrowthPlay'
 import { shuffle } from '@/lib/game-randomization'
 import type { AppLocale } from '@/lib/site-language'
 import type { PracticeNavigation } from '@/lib/practice-sessions'
@@ -45,19 +45,30 @@ function buildOptions(item: QuizItem): string[] {
   return shuffle([item.correct_answer, ...item.wrong_answers])
 }
 
+const quizCopy = {
+  en: { check: 'Check answer', correct: 'Correct!', incorrect: 'Not quite.', answer: 'Correct answer', next: 'Next question', finish: 'Finish quiz' },
+  he: { check: 'בדיקת תשובה', correct: 'נכון!', incorrect: 'לא בדיוק.', answer: 'התשובה הנכונה', next: 'לשאלה הבאה', finish: 'סיום החידון' },
+  ru: { check: 'Проверить ответ', correct: 'Верно!', incorrect: 'Не совсем.', answer: 'Правильный ответ', next: 'Следующий вопрос', finish: 'Завершить викторину' },
+  ar: { check: 'تحقّق من الإجابة', correct: 'إجابة صحيحة!', incorrect: 'ليست الإجابة الصحيحة.', answer: 'الإجابة الصحيحة', next: 'السؤال التالي', finish: 'إنهاء الاختبار' },
+}
+
 export default function QuizGame({ payload, instructions, wrongMessage, finishedMessage, title, gameId, locale, parentHandoffPath, practiceNavigation, learningLanguage = 'English' }: Props) {
+  const displayLocale = useGrowthPlay()?.locale ?? locale ?? 'en'
+  const copy = quizCopy[displayLocale]
   const { speak } = useSpeech(learningLanguage)
   const [items] = useState(() => shuffle(payload.items))
   const [showInstructions, setShowInstructions] = useState(!!instructions)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [options] = useState<string[][]>(() => items.map(buildOptions))
-  const [wrongSelections, setWrongSelections] = useState<string[]>([])
-  const [result, setResult] = useState<'correct' | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [committed, setCommitted] = useState(false)
   const [finished, setFinished] = useState(false)
-  const [showWrongToast, setShowWrongToast] = useState(false)
+  const feedbackRef = useRef<HTMLDivElement>(null)
 
   const currentItem = items[currentIndex]
   const currentOptions = options[currentIndex]
+  const correct = selected === currentItem.correct_answer
+  const lastQuestion = currentIndex + 1 === items.length
 
   useEffect(() => {
     if (payload.quiz_mode === 'vocabulary' && !showInstructions && !finished) {
@@ -65,44 +76,44 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
     }
   }, [currentIndex, currentItem.question, finished, payload.quiz_mode, showInstructions, speak])
 
+  useEffect(() => {
+    if (committed && !finished) feedbackRef.current?.focus()
+  }, [committed, finished])
+
   function handleSelect(option: string) {
-    if (result) return
+    if (committed) return
+    setSelected(option)
     if (payload.quiz_mode === 'grammar') speak(option)
-    if (option === currentItem.correct_answer) {
-      setResult('correct')
-    } else {
-      setWrongSelections(prev => prev.includes(option) ? prev : [...prev, option])
-      if (wrongMessage) {
-        setShowWrongToast(true)
-        setTimeout(() => setShowWrongToast(false), 1800)
-      }
-    }
   }
 
   function handleNext() {
-    const next = currentIndex + 1
-    if (next >= items.length) {
+    if (!committed) return
+    if (lastQuestion) {
       setFinished(true)
       return
     }
-    setCurrentIndex(next)
-    setWrongSelections([])
-    setResult(null)
+    setCurrentIndex(currentIndex + 1)
+    setSelected(null)
+    setCommitted(false)
   }
 
   function restartGame() {
     setCurrentIndex(0)
-    setWrongSelections([])
-    setResult(null)
+    setSelected(null)
+    setCommitted(false)
     setFinished(false)
     if (instructions) setShowInstructions(true)
   }
 
   function getOptionStyle(option: string): React.CSSProperties {
-    if (wrongSelections.includes(option)) {
+    if (!committed) {
+      return option === selected
+        ? { background: '#e0f2fe', color: '#075985', border: '3px solid #0284c7' }
+        : { background: '#ffffff', color: '#1e293b', border: '3px solid #e2e8f0' }
+    }
+    if (option === selected && !correct) {
       return { background: '#ef4444', color: '#ffffff', border: '3px solid #dc2626' }
     }
-    if (!result) return { background: '#ffffff', color: '#1e293b', border: '3px solid #e2e8f0' }
     if (option === currentItem.correct_answer) return { background: '#16a34a', color: '#ffffff', border: '3px solid #15803d' }
     return { background: '#f8fafc', color: '#94a3b8', border: '3px solid #e2e8f0' }
   }
@@ -140,9 +151,6 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
           boxSizing: 'border-box',
         }}
       >
-
-      {/* Wrong toast */}
-      <WrongToast show={showWrongToast} message={wrongMessage || ''} />
 
       {/* Progress bar — fixed at top */}
       <ProgressBar currentIndex={currentIndex} totalItems={items.length} />
@@ -183,9 +191,11 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
                 <motion.button
                   key={`${currentIndex}-${i}`}
                   id={`option-${i}`}
+                  type="button"
+                  aria-pressed={option === selected}
                   onClick={() => handleSelect(option)}
-                  disabled={!!result || wrongSelections.includes(option)}
-                  whileTap={result ? {} : { scale: 0.96 }}
+                  disabled={committed}
+                  whileTap={committed ? undefined : { scale: 0.96 }}
                   className="rounded-2xl px-4 py-5 font-bold shadow-md text-center transition-colors"
                   style={{
                     ...getOptionStyle(option),
@@ -199,49 +209,32 @@ export default function QuizGame({ payload, instructions, wrongMessage, finished
               ))}
             </div>
 
-            {/* Explanation */}
-            <AnimatePresence>
-              {result && currentItem.explanation && (
-                <motion.div
-                  id="explanation-box"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="rounded-2xl px-5 py-4 text-center font-medium flex-shrink-0"
-                  style={{
-                    background: '#fefce8',
-                    border: '2px solid #fde047',
-                    color: '#854d0e',
-                    fontSize: '1rem',
-                  }}
-                  dir="auto"
-                >
-                  💡 {currentItem.explanation}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Next button */}
-            <AnimatePresence>
-              {result && (
-                <motion.button
-                  id="next-button"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  onClick={handleNext}
-                  className="w-full rounded-2xl font-black text-white shadow-lg active:scale-95 transition-transform flex items-center justify-center flex-shrink-0"
-                  style={{
-                    background: '#16a34a',
-                    height: '64px',
-                    fontSize: '2rem',
-                    border: 'none',
-                  }}
-                >
-                  {currentIndex + 1 >= items.length ? '🏆' : '→'}
-                </motion.button>
-              )}
-            </AnimatePresence>
+            {committed ? (
+              <>
+                <div ref={feedbackRef} tabIndex={-1} className={`rounded-2xl border px-5 py-4 text-center ${
+                  correct ? 'border-green-200 bg-green-50 text-green-900' : 'border-amber-200 bg-amber-50 text-amber-950'
+                }`}>
+                  <p className="font-black">{correct ? copy.correct : copy.incorrect}</p>
+                  {!correct && (
+                    <>
+                      {wrongMessage && <p className="mt-1" dir="auto">{wrongMessage}</p>}
+                      <p className="mt-1">{copy.answer}: <bdi className="font-bold">{currentItem.correct_answer}</bdi></p>
+                    </>
+                  )}
+                  {currentItem.explanation && <p id="explanation-box" className="mt-3" dir="auto">💡 {currentItem.explanation}</p>}
+                </div>
+                <button type="button" id="next-button" onClick={handleNext}
+                  className="w-full shrink-0 rounded-2xl bg-green-700 px-4 py-4 text-lg font-black text-white shadow-lg transition hover:bg-green-800 active:scale-95">
+                  {lastQuestion ? copy.finish : copy.next}
+                </button>
+              </>
+            ) : (
+              <button type="button" id="check-answer-button" aria-label={copy.check} title={copy.check}
+                disabled={selected === null} onClick={() => { if (selected !== null) setCommitted(true) }}
+                className="w-full shrink-0 rounded-2xl bg-sky-700 px-4 py-3 text-3xl font-black text-white shadow-lg transition enabled:hover:bg-sky-800 enabled:active:scale-95 disabled:bg-gray-200 disabled:text-gray-500">
+                <span aria-hidden="true">{displayLocale === 'he' || displayLocale === 'ar' ? '←' : '→'}</span>
+              </button>
+            )}
 
           </motion.div>
         </AnimatePresence>

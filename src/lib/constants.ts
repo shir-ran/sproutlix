@@ -18,7 +18,7 @@ export type BulkGameType = (typeof GAME_TYPE_OPTIONS)[number]['value'];
 export const DEFAULT_BULK_GAME_TYPES: BulkGameType[] = ['word_scramble', 'matching_cards', 'quiz'];
 
 export const LANGUAGE_OPTIONS = [
-  'Hebrew', 'Arabic', 'Russian', 'French', 'Spanish',
+  'Hebrew', 'Arabic', 'Russian', 'French', 'Spanish', 'English',
 ] as const;
 
 export const MAX_LIST_GAME_COUNT = 50;

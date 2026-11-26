@@ -15,7 +15,7 @@ const COPY = {
       ['quiz', '❓', 'Quiz', 'Multiple choice'],
       ['fill_blank', '📝', 'Fill in the Blank', 'Complete sentences'],
     ],
-    learningLanguage: 'Language to learn', translationLanguage: 'Translation Language', languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'],
+    learningLanguage: 'Language to learn', translationLanguage: 'Translation Language', languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish', 'English'],
     questionCount: 'Number of Questions', questionHelp: `Optional — each new game uses ${DEFAULT_QUESTION_COUNT} by default.`, min: 'min', max: 'max',
     quizMode: 'Quiz Mode', vocabulary: 'Vocabulary', grammar: 'Grammar', wordList: 'Word List', wordListHelp: 'One word or phrase per line',
     sampleQA: 'Grammar Examples & Correct Answers', sampleQAHelp: 'Write 2–3 examples, one per line, in the format “phrase - correct answer”. Sproutlix will turn them into direct multiple-choice questions—not fill-in-the-blank sentences.',
@@ -39,7 +39,7 @@ const COPY = {
       ['quiz', '❓', 'חידון', 'שאלות אמריקאיות'],
       ['fill_blank', '📝', 'השלמת מילה', 'משלימים משפטים'],
     ],
-    learningLanguage: 'השפה שלומדים', translationLanguage: 'שפת התרגום', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'],
+    learningLanguage: 'השפה שלומדים', translationLanguage: 'שפת התרגום', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית', 'אנגלית'],
     questionCount: 'מספר השאלות', questionHelp: `אופציונלי — כל משחק חדש כולל ${DEFAULT_QUESTION_COUNT} שאלות כברירת מחדל.`, min: 'מינימום', max: 'מקסימום',
     quizMode: 'מצב החידון', vocabulary: 'אוצר מילים', grammar: 'דקדוק', wordList: 'רשימת מילים', wordListHelp: 'מילה או צירוף אחד בכל שורה',
     sampleQA: 'דוגמאות דקדוק ותשובות נכונות', sampleQAHelp: 'כתבו 2–3 דוגמאות, אחת בכל שורה, במבנה „ביטוי - תשובה נכונה”. Sproutlix יהפוך אותן לשאלות אמריקאיות ישירות—ולא למשפטי השלמת מילה.',
@@ -117,7 +117,7 @@ export default function CreateGamePage() {
           ? setup.learningLanguage
           : DEFAULT_LEARNING_LANGUAGE
         setLearningLanguage(setupLearningLanguage)
-        if (['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'].includes(setup.translationLanguage ?? '')) {
+        if (LANGUAGE_OPTIONS.some(language => language === setup.translationLanguage)) {
           const setupTranslationLanguage = setup.translationLanguage!
           setTranslationLanguage(
             setupTranslationLanguage === setupLearningLanguage

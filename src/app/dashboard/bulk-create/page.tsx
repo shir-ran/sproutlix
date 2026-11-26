@@ -448,7 +448,7 @@ export default function BulkCreatePage() {
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 transition"
             >
               {LANGUAGE_OPTIONS.map((lang, index) => lang !== learningLanguage && (
-                <option key={lang} value={lang}>{isHebrew ? ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'][index] : lang}</option>
+                <option key={lang} value={lang}>{isHebrew ? ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית', 'אנגלית'][index] : lang}</option>
               ))}
             </select>
           </div>

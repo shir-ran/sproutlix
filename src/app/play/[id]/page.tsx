@@ -8,6 +8,8 @@ import PlayCounter from '@/components/PlayCounter'
 import { getAppLocale } from '@/lib/site-language'
 import type { Metadata } from 'next'
 import { isPracticeSessionManifest, type PracticeNavigation } from '@/lib/practice-sessions'
+import { GrowthPlayProvider } from '@/components/GrowthPlay'
+import { GROWTH_GAME_TYPES, isGrowthLocale, type GrowthGame } from '@/lib/growth-session'
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 
 interface PlayPageProps {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ lang?: string; session?: string }>
+  searchParams: Promise<{ lang?: string; session?: string; growth?: string }>
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -23,21 +25,22 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 export default async function PlayPage({ params, searchParams }: PlayPageProps) {
   const { id } = await params
   const query = await searchParams
-  const locale = getAppLocale(query.lang)
+  const growthLocale = isGrowthLocale(query.growth) ? query.growth : undefined
+  const locale = getAppLocale(growthLocale ?? query.lang)
   const supabase = await createClient()
 
-  const { data: game, error } = await supabase
+  const gameQuery = supabase
     .from('games')
     .select('*')
     .eq('id', id)
-    .single()
+  const { data: game, error } = await (growthLocale ? gameQuery.eq('is_public', true).in('game_type', GROWTH_GAME_TYPES) : gameQuery).single()
 
   if (error || !game) {
     notFound()
   }
 
   let practiceNavigation: PracticeNavigation | undefined
-  if (query.session && UUID_PATTERN.test(query.session)) {
+  if (!growthLocale && query.session && UUID_PATTERN.test(query.session)) {
     const { data: session } = await supabase.rpc('get_practice_session', { p_session_id: query.session })
     if (isPracticeSessionManifest(session)) {
       const gameIndex = session.games.findIndex((sessionGame) => sessionGame.id === id)
@@ -53,13 +56,12 @@ export default async function PlayPage({ params, searchParams }: PlayPageProps) 
   const sharedProps = {
     gameId: id,
     locale,
-    parentHandoffPath: practiceNavigation ? undefined : `/next-game?from=${id}&lang=${locale}`,
+    parentHandoffPath: growthLocale || practiceNavigation ? undefined : `/next-game?from=${id}&lang=${locale}`,
     practiceNavigation,
   }
 
-  return (
-      <main>
-        <PlayCounter gameId={id} />
+  const content = (
+    <>
         {game.game_type === 'matching_cards' ? (
           <MatchingCardsGame
             payload={game.payload}
@@ -101,6 +103,16 @@ export default async function PlayPage({ params, searchParams }: PlayPageProps) 
             {...sharedProps}
           />
       )}
-    </main>
+    </>
   )
+
+  if (growthLocale) {
+    const growthGame: GrowthGame = {
+      id, title: game.title, subject: game.subject, game_type: game.game_type,
+      learning_language: game.learning_language, translation_language: game.translation_language, target_age: game.target_age,
+    }
+    return <main><GrowthPlayProvider game={growthGame} locale={growthLocale}>{content}</GrowthPlayProvider></main>
+  }
+
+  return <main><PlayCounter gameId={id} />{content}</main>
 }

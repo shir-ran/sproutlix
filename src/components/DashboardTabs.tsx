@@ -60,7 +60,7 @@ const SORT_OPTIONS = [
   'newest', 'oldest', 'title_az', 'title_za',
 ]
 
-const LANGUAGE_OPTIONS = ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish']
+const LANGUAGE_OPTIONS = ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish', 'English']
 const GAME_TYPE_OPTIONS = ['word_scramble', 'matching_cards', 'quiz', 'fill_blank']
 
 const COPY = {
@@ -71,7 +71,7 @@ const COPY = {
     quotaText: `You have used all ${INITIAL_GAME_QUOTA} game credits. Write me a feedback about your experience and I will award you more credits.`, quotaAction: 'Request more beta games',
     sortBy: 'Sort by:', sorts: ['Newest first', 'Oldest first', 'Title A→Z', 'Title Z→A'], loadMore: 'Load more',
     searchPlaceholder: 'Search by title...', search: 'Search', clear: 'Clear filters', allLanguages: 'All languages',
-    languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'], allAges: 'All ages', age: (age: number) => `Age ${age}`,
+    languages: ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish', 'English'], allAges: 'All ages', age: (age: number) => `Age ${age}`,
     allTypes: 'All types', types: ['Word Scramble', 'Matching Cards', 'Quiz', 'Complete the Missing Word'],
     noPublic: 'No public games found', played: (count: number) => `▶ Played ${count} ${count === 1 ? 'time' : 'times'}`,
     play: 'Play', emptyTitle: 'No games yet', emptyText: 'Create your first language practice game', createFirst: 'Create First Game',
@@ -88,7 +88,7 @@ const COPY = {
     quotaTitle: 'צריכים משחקים נוספים בתקופת הבטא?', quotaText: `ניצלתם את כל ${INITIAL_GAME_QUOTA} הקרדיטים. כתבו לי משוב קצר על ההתנסות שלכם עם האתר והמשחקים ואעניק לכם עוד קרדיטים.`,
     quotaAction: 'בקשת משחקי בטא נוספים', sortBy: 'מיון:', sorts: ['החדשים ביותר', 'הישנים ביותר', 'כותרת א׳–ת׳', 'כותרת ת׳–א׳'],
     loadMore: 'טעינת משחקים נוספים', searchPlaceholder: 'חיפוש לפי כותרת...', search: 'חיפוש', clear: 'ניקוי מסננים',
-    allLanguages: 'כל השפות', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית'], allAges: 'כל הגילים',
+    allLanguages: 'כל השפות', languages: ['עברית', 'ערבית', 'רוסית', 'צרפתית', 'ספרדית', 'אנגלית'], allAges: 'כל הגילים',
     age: (age: number) => `גיל ${age}`, allTypes: 'כל הסוגים', types: ['ערבוב אותיות', 'קלפים תואמים', 'חידון', 'השלמת המילה החסרה'],
     noPublic: 'לא נמצאו משחקים ציבוריים', played: (count: number) => `▶ שוחק ${count} פעמים`, play: 'משחק',
     emptyTitle: 'עדיין אין משחקים', emptyText: 'צרו את משחק תרגול השפה הראשון שלכם', createFirst: 'יצירת משחק ראשון',

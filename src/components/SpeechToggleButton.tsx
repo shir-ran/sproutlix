@@ -1,14 +1,20 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { AppLocale } from '@/lib/site-language';
+import type { Locale } from '@/lib/site-language';
 import { getSpeechMuted, setSpeechMuted, subscribeToSpeechMuted } from '@/lib/speech-preferences';
 
-export default function SpeechToggleButton({ locale = 'en' }: { locale?: AppLocale }) {
+const soundLabels: Record<Locale, [string, string]> = {
+  en: ['Mute sound', 'Turn sound on'],
+  he: ['השתקת שמע', 'הפעלת שמע'],
+  ru: ['Выключить звук', 'Включить звук'],
+  ar: ['كتم الصوت', 'تشغيل الصوت'],
+  fr: ['Couper le son', 'Activer le son'],
+}
+
+export default function SpeechToggleButton({ locale = 'en' }: { locale?: Locale }) {
   const muted = useSyncExternalStore(subscribeToSpeechMuted, getSpeechMuted, () => false);
-  const label = muted
-    ? (locale === 'he' ? 'הפעלת שמע' : 'Turn sound on')
-    : (locale === 'he' ? 'השתקת שמע' : 'Mute sound');
+  const label = soundLabels[locale][muted ? 1 : 0];
 
   return (
     <button

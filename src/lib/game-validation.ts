@@ -1,9 +1,9 @@
-import { DEFAULT_QUESTION_COUNT, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants';
+import { DEFAULT_QUESTION_COUNT, LANGUAGE_OPTIONS, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants';
 import { scrambleLetters } from '@/lib/game-randomization';
 import { DEFAULT_LEARNING_LANGUAGE, isLearningLanguage, type LearningLanguage } from '@/lib/learning-languages';
 
 export const GAME_TYPES = ['word_scramble', 'matching_cards', 'quiz', 'fill_blank'] as const;
-export const TRANSLATION_LANGUAGES = ['Hebrew', 'Arabic', 'Russian', 'French', 'Spanish'] as const;
+export const TRANSLATION_LANGUAGES = LANGUAGE_OPTIONS;
 
 export type GameType = (typeof GAME_TYPES)[number];
 

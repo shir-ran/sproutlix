@@ -1,0 +1,122 @@
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100%, 22rem);
+  height: 17rem;
+  margin-inline: auto;
+  border: 1px solid #d4e9d5;
+  border-radius: 1.4rem;
+  background: linear-gradient(#d9eff7, #f4fbfa 72%);
+}
+
+.sun, .cloud, .hills, .fence, .lawn {
+  position: absolute;
+}
+
+.sun {
+  top: 1.25rem;
+  right: 1.45rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: #ffdf80;
+  box-shadow: 0 0 1.7rem #fff1ad;
+}
+
+.cloud {
+  top: 2.85rem;
+  left: 1.3rem;
+  width: 3.8rem;
+  height: .75rem;
+  border-radius: 2rem;
+  background: rgb(255 255 255 / 80%);
+}
+
+.cloud::before, .cloud::after {
+  position: absolute;
+  bottom: 0;
+  width: 1.5rem;
+  height: 1.25rem;
+  border-radius: 50% 50% 0 0;
+  background: inherit;
+  content: '';
+}
+
+.cloud::before { left: .6rem; }
+.cloud::after { left: 1.6rem; height: 1.6rem; }
+.hills {
+  inset: 49% -10% 0;
+  background: radial-gradient(ellipse at 24% 100%, #afd5a8 0 49%, transparent 50%),
+    radial-gradient(ellipse at 77% 100%, #a0cb9f 0 56%, transparent 57%);
+}
+
+.fence {
+  inset: 63% 0 auto;
+  height: 2.1rem;
+  opacity: .85;
+  background: repeating-linear-gradient(90deg, #fff9e9 0 .5rem, transparent .5rem 1.55rem),
+    linear-gradient(transparent 25%, #fff9e9 25% 37%, transparent 37% 62%, #fff9e9 62% 75%, transparent 75%);
+}
+
+.lawn {
+  inset: 73% -7% -4%;
+  border-radius: 44% 39% 0 0 / 21% 19% 0 0;
+  background: linear-gradient(#bedda5, #d9eac0);
+}
+
+.illustration {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.glimmer { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .illustration[data-animate] .draw {
+    stroke-dasharray: 1;
+    animation: draw-stem 580ms ease-out both;
+  }
+
+  .illustration[data-animate] :is(.unfurl, .canopy, .bloom, .apple, .glimmer) {
+    transform-box: fill-box;
+  }
+
+  .illustration[data-animate] .unfurl {
+    transform-origin: center bottom;
+    animation: unfurl 390ms 320ms ease-out both;
+  }
+
+  .illustration[data-animate] .canopy {
+    transform-origin: center bottom;
+    animation: unfurl 530ms 360ms ease-out both;
+  }
+
+  .illustration[data-animate] :is(.bloom, .apple) {
+    transform-origin: center;
+    animation: unfurl 540ms cubic-bezier(.2, .75, .32, 1.16) both;
+  }
+
+  .illustration[data-animate] .glimmer {
+    transform-origin: center;
+    animation: gleam 540ms 490ms ease-in-out both;
+  }
+}
+
+@keyframes draw-stem {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes unfurl {
+  from { transform: scale(.18, .28); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes gleam {
+  0%, 100% { transform: scale(.3); opacity: 0; }
+  45% { transform: scale(1); opacity: .9; }
+}

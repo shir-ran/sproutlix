@@ -9,6 +9,7 @@ import type { PracticeNavigation } from '@/lib/practice-sessions'
 import { markPracticeGameComplete } from '@/lib/practice-progress'
 import SpeechToggleButton from '@/components/SpeechToggleButton'
 import { playCompletionTune } from '@/lib/completion-tune'
+import { GrowthFinish, useGrowthPlay } from '@/components/GrowthPlay'
 
 interface FinishedScreenProps {
   finishedMessage?: string
@@ -27,6 +28,7 @@ export default function FinishedScreen({
   parentHandoffPath,
   practiceNavigation,
 }: FinishedScreenProps) {
+  const growth = useGrowthPlay()
   const tunePlayed = useRef(false)
   const practiceCopy = locale === 'he'
     ? { list: 'חזרה ללוח המשימות', done: 'המשימה הושלמה!', replay: 'לשחק במשחק הזה שוב' }
@@ -41,7 +43,7 @@ export default function FinishedScreen({
   }, [])
 
   useEffect(() => {
-    if (!gameId) return
+    if (!gameId || growth) return
 
     if (practiceNavigation) {
       markPracticeGameComplete(practiceNavigation.sessionId, gameId)
@@ -62,7 +64,9 @@ export default function FinishedScreen({
     }).catch(() => {
       // Completion tracking must never interrupt the child's finish screen.
     })
-  }, [gameId, practiceNavigation])
+  }, [gameId, growth, practiceNavigation])
+
+  if (growth) return <GrowthFinish growth={growth} onRestart={onRestart} />
 
   return (
     <div

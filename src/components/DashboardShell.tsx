@@ -29,6 +29,9 @@ export default function DashboardShell({ children, email, whatsappHref }: {
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
           <Link href={`/dashboard?lang=${locale}`} className="text-lg font-bold text-green-600">🌱 Sproutlix</Link>
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+            <Link href={`/free-play?lang=${locale}`} className="text-sm font-semibold text-green-700 hover:underline">
+              {locale === 'he' ? 'משחק חופשי' : 'Free Play'}
+            </Link>
             <Link href={`/guide?lang=${locale}`} className="text-sm font-medium text-gray-600 hover:text-green-700 hover:underline">
               {copy.guide}
             </Link>

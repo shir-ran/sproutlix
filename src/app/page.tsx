@@ -108,7 +108,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </nav>
         </header>
 
-        <section className="py-12 lg:py-20">
+        <section className="pb-12 pt-8 sm:py-12 lg:py-20">
           <div className="w-full">
             <p className="mb-4 inline-flex rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800">
               {copy.badge}
@@ -116,11 +116,18 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <h1 className="max-w-5xl text-4xl font-black leading-tight tracking-tight text-gray-900 sm:text-6xl">
               {copy.headline}
             </h1>
+            <Link
+              href={`/free-play?lang=${locale}`}
+              className="mt-6 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-green-700 px-8 py-4 text-xl font-black text-white shadow-lg shadow-green-800/25 transition hover:bg-green-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700 sm:w-auto sm:min-w-64 sm:text-2xl"
+            >
+              <span aria-hidden="true">🌱</span>
+              {locale === 'he' ? 'משחק חופשי' : 'Free Play'}
+            </Link>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-gray-600">
               {copy.intro}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href={`/login?mode=signup&lang=${locale}`} className="rounded-xl bg-green-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-green-700">
+              <Link href={`/login?mode=signup&lang=${locale}`} className="rounded-xl border-2 border-green-600 bg-white px-6 py-3 font-bold text-green-700 transition hover:bg-green-50">
                 {copy.createFree}
               </Link>
               <Link href="#sample-games" className="rounded-xl border-2 border-green-600 bg-white px-6 py-3 font-bold text-green-700 transition hover:bg-green-50">
