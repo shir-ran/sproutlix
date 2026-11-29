@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { DEFAULT_QUESTION_COUNT, LANGUAGE_OPTIONS, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants'
 import { getAppLocale } from '@/lib/site-language'
@@ -22,6 +22,8 @@ const COPY = {
     sentences: 'Sentences', sentencesHelp: 'One sentence per line. Use one or more underscores for the blank, then add a dash and the answer. Spaces around the dash are optional.',
     instructions: 'Instructions', wrong: 'Wrong answer message', finished: 'Finished message', optional: '(optional)',
     generating: 'Generating with AI...', generate: '✨ Generate Game',
+    created: 'Your game is ready!', nextStep: 'Want to play it now?', play: 'Play game',
+    createAnother: 'Create another game', backToDashboard: 'Return to dashboard',
     setupLoading: 'Loading the previous game setup...', setupReady: 'Previous settings copied. Add a new title and new learning material.',
     setupError: 'We could not copy the previous setup. You can still create a new game below.',
     errors: {
@@ -46,6 +48,8 @@ const COPY = {
     sentences: 'משפטים', sentencesHelp: 'משפט אחד בכל שורה. סמנו את המילה החסרה בקו תחתון אחד או יותר, ואז הוסיפו מקף ואת התשובה. הרווחים סביב המקף אינם חובה.',
     instructions: 'הוראות', wrong: 'הודעה לתשובה שגויה', finished: 'הודעת סיום', optional: '(אופציונלי)',
     generating: 'יוצרים בעזרת AI...', generate: '✨ יצירת המשחק',
+    created: 'המשחק מוכן!', nextStep: 'רוצים לשחק עכשיו?', play: 'לשחק עכשיו',
+    createAnother: 'ליצור משחק נוסף', backToDashboard: 'לחזור ללוח הבקרה',
     setupLoading: 'טוענים את הגדרות המשחק הקודם...', setupReady: 'ההגדרות הקודמות הועתקו. הוסיפו שם חדש וחומר לימוד חדש.',
     setupError: 'לא הצלחנו להעתיק את ההגדרות הקודמות. עדיין אפשר ליצור משחק חדש בהמשך העמוד.',
     errors: {
@@ -63,6 +67,9 @@ export default function CreateGamePage() {
   const locale = getAppLocale(searchParams.get('lang') ?? undefined)
   const copy = COPY[locale]
   const sourceGameId = searchParams.get('from')
+  const successDialog = useRef<HTMLDialogElement>(null)
+  const titleInput = useRef<HTMLInputElement>(null)
+  const [createdGameId, setCreatedGameId] = useState<string | null>(null)
 
   // Common fields
   const [title, setTitle] = useState('')
@@ -146,7 +153,16 @@ export default function CreateGamePage() {
   const showWordList = gameType !== 'fill_blank' && !(gameType === 'quiz' && quizMode === 'grammar')
   const languageExamples = LEARNING_LANGUAGE_CONFIG[learningLanguage]
 
+  function createAnotherGame() {
+    setCreatedGameId(null)
+    setTitle('')
+    setWordList('')
+    successDialog.current?.close()
+    titleInput.current?.focus()
+  }
+
   async function handleGenerate() {
+    if (isLoading || createdGameId) return
     if (!title.trim()) { setError(copy.errors.title); return }
     if (showWordList) {
       if (!wordList.trim()) { setError(copy.errors.words); return }
@@ -224,7 +240,12 @@ export default function CreateGamePage() {
         return
       }
 
-      router.push(`/play/${data.gameId}?lang=${locale}`)
+      if (showWordList) {
+        setCreatedGameId(data.gameId)
+        successDialog.current?.showModal()
+      } else {
+        router.push(`/play/${data.gameId}?lang=${locale}`)
+      }
 
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : copy.errors.failed)
@@ -235,6 +256,37 @@ export default function CreateGamePage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-8">
+
+      <dialog
+        ref={successDialog}
+        aria-labelledby="game-created-title"
+        aria-describedby="game-created-description"
+        onCancel={event => {
+          event.preventDefault()
+          createAnotherGame()
+        }}
+        className="m-auto! max-h-[90dvh] w-[min(92vw,28rem)] rounded-2xl bg-white p-6 text-gray-900 shadow-xl backdrop:bg-gray-950/60"
+      >
+        <h2 id="game-created-title" className="text-xl font-bold">{copy.created}</h2>
+        <p id="game-created-description" className="mt-2 text-gray-600">{copy.nextStep}</p>
+        <div className="mt-5 grid gap-2">
+          <button type="button" onClick={() => {
+            if (createdGameId) router.push(`/play/${createdGameId}?lang=${locale}`)
+          }} className="rounded-xl bg-green-700 px-4 py-3 font-semibold text-white hover:bg-green-800">
+            {copy.play}
+          </button>
+          <button type="button" onClick={createAnotherGame}
+            className="rounded-xl border border-green-200 px-4 py-3 font-semibold text-green-800 hover:bg-green-50">
+            {copy.createAnother}
+          </button>
+          <button type="button" onClick={() => {
+            router.push(`/dashboard?lang=${locale}`)
+            router.refresh()
+          }} className="rounded-xl px-4 py-3 font-semibold text-gray-700 hover:bg-gray-100">
+            {copy.backToDashboard}
+          </button>
+        </div>
+      </dialog>
 
       {/* Header */}
       <div>
@@ -261,6 +313,7 @@ export default function CreateGamePage() {
             type="text"
             value={title}
             onChange={e => setTitle(e.target.value)}
+            ref={titleInput}
             placeholder={copy.titlePlaceholder}
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
           />
