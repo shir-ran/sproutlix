@@ -94,21 +94,6 @@ export default async function DashboardPage({
       myGamesQuery = myGamesQuery.order('created_at', { ascending: false })
   }
 
-  const { data: myGames, count: myGamesCount } = await myGamesQuery.range(start, end)
-
-  // Read the remaining creation balance. Profiles that have not yet been
-  // materialized receive the initial quota when their first game is saved.
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('game_credits_remaining')
-    .eq('id', user.id)
-    .single()
-
-  const gamesRemaining = profile?.game_credits_remaining ?? INITIAL_GAME_QUOTA
-  const gamesUsed = Math.max(0, INITIAL_GAME_QUOTA - gamesRemaining)
-  const isAtLimit = gamesRemaining <= 0
-  const hasMoreMyGames = (myGamesCount ?? 0) > page * PAGE_SIZE
-
   // ── Public Games query ──
   let publicQuery = supabase
     .from('games')
@@ -121,12 +106,27 @@ export default async function DashboardPage({
   if (game_type) publicQuery = publicQuery.eq('game_type', game_type)
   if (target_age) publicQuery = publicQuery.eq('target_age', Number(target_age))
 
-  const { data: publicGames, count: publicGamesCount } = await publicQuery.range(start, end)
+  const [
+    { data: myGames, count: myGamesCount },
+    { data: profile },
+    { data: publicGames, count: publicGamesCount },
+    { data: practiceSessionRows },
+  ] = await Promise.all([
+    myGamesQuery.range(start, end),
+    supabase.from('profiles').select('game_credits_remaining').eq('id', user.id).single(),
+    publicQuery.range(start, end),
+    supabase.rpc('list_my_practice_sessions'),
+  ])
+
+  // Profiles without a saved balance receive the initial quota.
+  const gamesRemaining = profile?.game_credits_remaining ?? INITIAL_GAME_QUOTA
+  const gamesUsed = Math.max(0, INITIAL_GAME_QUOTA - gamesRemaining)
+  const isAtLimit = gamesRemaining <= 0
+  const hasMoreMyGames = (myGamesCount ?? 0) > page * PAGE_SIZE
   const hasMorePublicGames = (publicGamesCount ?? 0) > page * PAGE_SIZE
 
   // Practice-session progress is intentionally not queried or stored here.
   // The parent sees only the session manifest and its link expiration.
-  const { data: practiceSessionRows } = await supabase.rpc('list_my_practice_sessions')
   const practiceSessions = (practiceSessionRows ?? []).map((session: Omit<PracticeSessionSummary, 'game_count'> & { game_count: number | string }) => ({
     ...session,
     game_count: Number(session.game_count),

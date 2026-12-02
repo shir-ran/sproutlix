@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { DEFAULT_QUESTION_COUNT, LANGUAGE_OPTIONS, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from '@/lib/constants'
 import { getAppLocale } from '@/lib/site-language'
@@ -23,7 +23,7 @@ const COPY = {
     instructions: 'Instructions', wrong: 'Wrong answer message', finished: 'Finished message', optional: '(optional)',
     generating: 'Generating with AI...', generate: '✨ Generate Game',
     created: 'Your game is ready!', nextStep: 'Want to play it now?', play: 'Play game',
-    createAnother: 'Create another game', backToDashboard: 'Return to dashboard',
+    createAnother: 'Create another game', backToDashboard: 'Return to dashboard', openingDashboard: 'Opening dashboard…',
     setupLoading: 'Loading the previous game setup...', setupReady: 'Previous settings copied. Add a new title and new learning material.',
     setupError: 'We could not copy the previous setup. You can still create a new game below.',
     errors: {
@@ -49,7 +49,7 @@ const COPY = {
     instructions: 'הוראות', wrong: 'הודעה לתשובה שגויה', finished: 'הודעת סיום', optional: '(אופציונלי)',
     generating: 'יוצרים בעזרת AI...', generate: '✨ יצירת המשחק',
     created: 'המשחק מוכן!', nextStep: 'רוצים לשחק עכשיו?', play: 'לשחק עכשיו',
-    createAnother: 'ליצור משחק נוסף', backToDashboard: 'לחזור ללוח הבקרה',
+    createAnother: 'ליצור משחק נוסף', backToDashboard: 'לחזור ללוח הבקרה', openingDashboard: 'פותחים את לוח הבקרה…',
     setupLoading: 'טוענים את הגדרות המשחק הקודם...', setupReady: 'ההגדרות הקודמות הועתקו. הוסיפו שם חדש וחומר לימוד חדש.',
     setupError: 'לא הצלחנו להעתיק את ההגדרות הקודמות. עדיין אפשר ליצור משחק חדש בהמשך העמוד.',
     errors: {
@@ -70,6 +70,7 @@ export default function CreateGamePage() {
   const successDialog = useRef<HTMLDialogElement>(null)
   const titleInput = useRef<HTMLInputElement>(null)
   const [createdGameId, setCreatedGameId] = useState<string | null>(null)
+  const [isOpeningDashboard, startDashboardNavigation] = useTransition()
 
   // Common fields
   const [title, setTitle] = useState('')
@@ -263,13 +264,13 @@ export default function CreateGamePage() {
         aria-describedby="game-created-description"
         onCancel={event => {
           event.preventDefault()
-          createAnotherGame()
+          if (!isOpeningDashboard) createAnotherGame()
         }}
         className="m-auto! max-h-[90dvh] w-[min(92vw,28rem)] rounded-2xl bg-white p-6 text-gray-900 shadow-xl backdrop:bg-gray-950/60"
       >
         <h2 id="game-created-title" className="text-xl font-bold">{copy.created}</h2>
         <p id="game-created-description" className="mt-2 text-gray-600">{copy.nextStep}</p>
-        <div className="mt-5 grid gap-2">
+        <fieldset disabled={isOpeningDashboard} className="mt-5 grid gap-2">
           <button type="button" onClick={() => {
             if (createdGameId) router.push(`/play/${createdGameId}?lang=${locale}`)
           }} className="rounded-xl bg-green-700 px-4 py-3 font-semibold text-white hover:bg-green-800">
@@ -279,13 +280,12 @@ export default function CreateGamePage() {
             className="rounded-xl border border-green-200 px-4 py-3 font-semibold text-green-800 hover:bg-green-50">
             {copy.createAnother}
           </button>
-          <button type="button" onClick={() => {
-            router.push(`/dashboard?lang=${locale}`)
-            router.refresh()
-          }} className="rounded-xl px-4 py-3 font-semibold text-gray-700 hover:bg-gray-100">
-            {copy.backToDashboard}
+          <button type="button" onClick={() => startDashboardNavigation(() => router.replace(`/dashboard?lang=${locale}`))}
+            className="cursor-pointer rounded-xl border border-gray-300 bg-gray-100 px-4 py-3 font-semibold text-gray-800 transition-colors enabled:hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 disabled:cursor-wait">
+            {isOpeningDashboard ? copy.openingDashboard : copy.backToDashboard}
           </button>
-        </div>
+        </fieldset>
+        <p role="status" className="sr-only">{isOpeningDashboard ? copy.openingDashboard : ''}</p>
       </dialog>
 
       {/* Header */}
